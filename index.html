@@ -236,8 +236,8 @@ const MV=[
  {g:'aespa',n:'Next Level',v:'4TWR90KJl84',s:40,y:2021,l:1},{g:'aespa',n:'Savage',v:'WPdWvnAAurg',s:45,y:2021,l:2},{g:'aespa',n:'Black Mamba',v:'ZeerrnuLi5E',s:45,y:2020,l:3},{g:'aespa',n:'Spicy',v:'Os_heh8vPfs',s:45,y:2023,l:3},
  {g:'gidle',n:'TOMBOY',v:'Jh4QFaPmdss',s:50,y:2022,l:2},{g:'gidle',n:'Queencard',v:'7HDeem-JaSY',s:50,y:2023,l:2},
  {g:'lesserafim',n:'ANTIFRAGILE',v:'pyf8cbqyfPs',s:40,y:2022,l:2},{g:'lesserafim',n:'UNFORGIVEN',v:'UBURTj20HXI',s:50,y:2023,l:3},{g:'lesserafim',n:'FEARLESS',v:'4vbDFu0PUew',s:45,y:2022,l:3},
- {g:'newjeans',n:'Hype Boy',v:'11cta61wi0g',s:56,y:2022,l:1},{g:'newjeans',n:'Ditto',v:'pSUydWEqKwE',s:60,y:2022,l:2},{g:'newjeans',n:'OMG',v:'_ZAgIHmHLdc',s:50,y:2023,l:2},
- {g:'newjeans',n:'Super Shy',v:'ArmDp-zijuc',s:40,y:2023,l:2},{g:'newjeans',n:'Attention',v:'js1CtxSY38I',s:50,y:2022,l:3},
+ {g:'newjeans',n:'Hype Boy',v:'11cta61wi0g',s:56,y:2022,l:1},{g:'newjeans',n:'Ditto',v:'pSUydWEqKwE',s:60,y:2022,l:2},/* OMG pendiente del segundo correcto: {g:'newjeans',n:'OMG',v:'_ZAgIHmHLdc',s:50,y:2023,l:2}, */
+ {g:'newjeans',n:'Super Shy',v:'ArmDp-zijuc',s:40,y:2023,l:2},/* Attention pendiente del segundo correcto: {g:'newjeans',n:'Attention',v:'js1CtxSY38I',s:50,y:2022,l:3}, */
  {g:'gfriend',n:'Me Gustas Tu',v:'YYHyAIFG3iI',s:55,y:2015,l:2},{g:'gfriend',n:'Rough',v:'0VKcLPdY9lI',s:55,y:2016,l:3},
  {g:'ikon',n:'Love Scenario',v:'vecSVX1QYbQ',s:50,y:2018,l:1},
  {g:'akmu',n:'How can I love the heartbreak',v:'m3DZsBw5bnE',s:68,y:2019,l:3},
@@ -352,24 +352,26 @@ const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(M
 let AC=null;
 function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return null}}if(AC.state==='suspended')AC.resume();return AC}
 function tone(f,t0,d,type,vol,f2){const c=ac();if(!c||muted)return;const t=c.currentTime+t0,o=c.createOscillator(),g=c.createGain();o.type=type||'triangle';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol||.15,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+d+.05)}
-function noise(t0,d,vol,f1,f2,q){const c=ac();if(!c||muted)return;const t=c.currentTime+t0,len=Math.max(1,Math.floor(c.sampleRate*d)),b=c.createBuffer(1,len,c.sampleRate),ch=b.getChannelData(0);for(let i=0;i<len;i++)ch[i]=Math.random()*2-1;const s=c.createBufferSource(),fl=c.createBiquadFilter(),g=c.createGain();s.buffer=b;fl.type='bandpass';fl.Q.value=q||1;fl.frequency.setValueAtTime(f1,t);fl.frequency.exponentialRampToValueAtTime(f2||f1,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(fl);fl.connect(g);g.connect(c.destination);s.start(t);s.stop(t+d)}
-function applause(t0,d,n){for(let i=0;i<(n||70);i++)noise(t0+Math.random()*d,.04,.03+Math.random()*.07,1500+Math.random()*2500,0,.8)}
+function bell(f,t0,d,vol){tone(f,t0,d,'sine',vol);tone(f*2,t0,d*.6,'sine',vol*.3);tone(f*3,t0,d*.35,'sine',vol*.12)}
+const PENTA=[1047,1175,1319,1568,1760,2093,2349,2637,3136];
+function harp(t0,step,vol,down){const n=down?PENTA.slice().reverse():PENTA;n.forEach((f,k)=>bell(f,t0+k*step,.9,vol))}
+function twinkle(t0,d,n){for(let k=0;k<n;k++)bell(PENTA[Math.floor(Math.random()*PENTA.length)],t0+k*(d/n),.7,.03)}
 const SFX={
  tap:()=>tone(700,0,.05,'sine',.06),
  ok:()=>[523,659,784,1047].forEach((f,i)=>tone(f,i*.07,.28,'triangle',.17)),
- streak:n=>{[1319,1568,2093].forEach((f,i)=>tone(f,.32+i*.06,.22,'sine',.09));if(n>=5)applause(.4,.8,30)},
+ streak:n=>{[1319,1568,2093].forEach((f,i)=>tone(f,.32+i*.06,.22,'sine',.09));if(n>=5)harp(.45,.05,.04)},
  bad:()=>{tone(233,0,.22,'square',.07,150);tone(156,.2,.4,'square',.07,90)},
  timeup:()=>{tone(880,0,.08,'square',.06);tone(880,.12,.08,'square',.06);tone(294,.26,.5,'sawtooth',.07,98)},
  tick:last=>tone(last?1500:1100,0,.05,'square',.04),
- light:()=>{noise(0,.45,.12,300,5000,2);[880,1175,1568,2093].forEach((f,i)=>tone(f,.2+i*.05,.3,'sine',.07))},
- chant:()=>{[0,.2,.4].forEach(t=>{noise(t,.13,.22,900,700,1.2);tone(t===.4?784:587,t,.12,'square',.04)});applause(.55,.5,20)},
+ light:()=>{tone(520,0,.4,'sine',.07,1560);[1319,1568,2093].forEach((f,i)=>bell(f,.32+i*.07,.8,.05))},
+ chant:()=>{[784,988,1175].forEach((f,i)=>bell(f,i*.13,.6,.07));bell(1568,.42,1.1,.06)},
  card:()=>[1568,2093,2637].forEach((f,i)=>tone(f,i*.05,.18,'sine',.06)),
  clear:()=>{[523,659,784,1047].forEach((f,i)=>tone(f,i*.12,.3,'triangle',.17));tone(1047,.5,.7,'triangle',.15);tone(784,.5,.7,'triangle',.09);tone(659,.5,.7,'triangle',.07)},
- perfect:()=>{SFX.clear();[784,988,1175,1568,1976,2349].forEach((f,i)=>tone(f,1+i*.07,.35,'sine',.08));applause(1,1.8,90)},
+ perfect:()=>{SFX.clear();[784,988,1175,1568,1976,2349].forEach((f,i)=>tone(f,1+i*.07,.35,'sine',.08));harp(1,.06,.05);twinkle(1.6,1.2,10)},
  secret:()=>[1047,1319,1568,1319,1760,2093].forEach((f,i)=>tone(f,i*.14,.45,'sine',.09)),
  nope:()=>{tone(392,0,.16,'triangle',.12,330);tone(311,.16,.3,'triangle',.12,262)},
  lose:()=>[392,370,349,330].forEach((f,i)=>tone(f,i*.22,.3,'triangle',.12)),
- daesang:()=>{[[392,0],[523,.15],[659,.3],[784,.45],[1047,.7]].forEach(([f,t])=>{tone(f,t,.5,'triangle',.17);tone(f/2,t,.5,'sawtooth',.04)});[1047,1319,1568].forEach(f=>tone(f,1.05,1.4,'triangle',.11));applause(1.1,2.6,140)}
+ daesang:()=>{[[392,0],[523,.15],[659,.3],[784,.45],[1047,.7]].forEach(([f,t])=>{tone(f,t,.5,'triangle',.17);tone(f/2,t,.5,'sawtooth',.04)});[1047,1319,1568].forEach(f=>tone(f,1.05,1.4,'triangle',.11));harp(1.1,.06,.05);harp(1.7,.06,.04,true);twinkle(2.3,1.8,14)}
 };
 const sfx=(k,a)=>{try{SFX[k](a)}catch(e){}};
 
