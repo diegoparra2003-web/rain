@@ -254,6 +254,7 @@ const KEY='rain-road-to-daesang-v1';
 const fresh=()=>({screen:'intro',stage:0,qi:0,hearts:3,fans:0,streak:0,cards:[],lights:3,chants:3,secret:{},sq:0,done:false,stageCards:[]});
 let S=fresh();
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&typeof s==='object')S=Object.assign(fresh(),s)}catch(e){}
+if(!S.done)S.screen='intro'; // al abrir, siempre pasa por el inicio
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 let cur=null; // pregunta en pantalla
 const $=s=>document.querySelector(s);
@@ -463,10 +464,12 @@ function final(){
  <div class="letter"><p class="ko" style="color:#e0388d;font-size:22px;margin:0 0 8px">사랑해, Rain</p><p>${LETTER}</p><p class="sign">Tu amorcito</p></div>
  <div class="photos"><figure><img src="p2.jpg" alt="Rain">Mi estrella</figure><figure><img src="p1.jpg" alt="Rain y su amorcito">Nuestro debut</figure></div>
  <button class="big" id="alb" style="margin-top:22px">Ver mi álbum de photocards</button>
- <button class="big ghost" id="again">Jugar otra vez</button>`;
+ <button class="big ghost" id="again">Jugar otra vez</button>
+ <button class="big ghost" id="wipe">Empezar desde cero (borra todo)</button>`;
  confetti(220);
  $('#alb').onclick=openAlbum;
  $('#again').onclick=()=>{const c=S.cards;S=fresh();S.cards=c;save();render()};
+ $('#wipe').onclick=()=>{const w=$('#wipe');if(w.dataset.sure){S=fresh();save();render()}else{w.dataset.sure=1;w.textContent='¿Seguro? Toca otra vez para borrar todo'}};
 }
 
 /* ---------- photocards ---------- */
