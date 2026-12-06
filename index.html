@@ -134,6 +134,21 @@ input[type=range]{width:100%;accent-color:var(--pink);height:32px}
 .photos figure:nth-child(1){transform:rotate(-3deg)}
 .photos figure:nth-child(2){transform:rotate(2.5deg)}
 .photos img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:3px;margin-bottom:6px}
+.timer{position:relative;height:10px;border-radius:10px;background:rgba(255,255,255,.1);margin:-2px 0 16px}
+.timer i{position:absolute;inset:0;border-radius:10px;background:linear-gradient(90deg,var(--cyan),var(--pink));transform-origin:left;transition:transform .1s linear}
+.timer span{position:absolute;right:0;top:-24px;font:700 14px Fredoka,sans-serif;color:var(--cyan)}
+.timer.low i{background:var(--bad)}
+.timer.low span{color:var(--bad);animation:beat .5s infinite}
+.timer.wait i{opacity:.35}
+@keyframes beat{50%{transform:scale(1.25)}}
+.mutebtn{padding:6px 9px;color:var(--ink)}
+@media(max-width:440px){.hud{gap:6px}.hud .chip{padding:5px 8px;font-size:13px}.brand .ko,.brand b{display:none}.brand{font-size:19px}.hud.play .brand{display:none}.hud.play .chip:first-of-type{margin-right:auto}}
+.mutebtn svg{width:18px;height:18px}
+.specs{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:4px 0 2px}
+.specs span{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:999px;padding:6px 11px;font-weight:800;font-size:14px;white-space:nowrap}
+.specs svg{width:16px;height:16px}
+.perfect{display:inline-block;background:linear-gradient(90deg,var(--gold),#ffb3d9);color:#3a1230;font-weight:800;border-radius:999px;padding:6px 14px}
+.kicker{margin-bottom:26px}
 .confetti{position:fixed;inset:0;pointer-events:none;z-index:30}
 .foot{text-align:center;color:var(--mute);font-size:13px;margin-top:18px}
 @media(max-width:380px){.st small{font-size:10px}.cards{gap:7px}.card{padding:18px 15px}}
@@ -152,15 +167,25 @@ input[type=range]{width:100%;accent-color:var(--pink);height:32px}
 <canvas class="confetti" id="confetti"></canvas>
 <script>
 {
-/* ---------- datos ---------- */
+/* =================== DATOS =================== */
 const STAGES=[
  {name:'Trainee',full:'Trainee',ko:'연습생',intro:'Primer día en la agencia. Demuestra que naciste para esto.'},
  {name:'Debut',full:'Showcase de debut',ko:'데뷔',intro:'Las luces se encienden: es la noche de tu debut.'},
  {name:'1er win',full:'Primera victoria',ko:'1위',intro:'Tu canción está subiendo. ¿Lograrás tu primer #1 en un programa musical?'},
- {name:'Gira',full:'Gira mundial',ko:'월드투어',intro:'Seúl, Tokio, Bangkok, Ciudad de México… el mundo corea tu nombre.'},
- {name:'Comeback',full:'Comeback legendario',ko:'컴백',intro:'Vuelves con un concepto nuevo. Esta vez las preguntas son más difíciles.'},
- {name:'Daesang',full:'Daesang',ko:'대상',intro:'La gran final. Solo una artista se lleva el premio del año.'}
+ {name:'Gira',full:'Gira mundial',ko:'월드투어',intro:'Seúl, Tokio, Bangkok, Ciudad de México… Desde aquí solo tienes 2 corazones y los años deben ser exactos.'},
+ {name:'Comeback',full:'Comeback legendario',ko:'컴백',intro:'Vuelves con un concepto nuevo. Menos tiempo, canciones menos conocidas.'},
+ {name:'Daesang',full:'Daesang',ko:'대상',intro:'La gran final. Fragmentos cortos, poco tiempo y solo una artista se lleva el premio del año.'}
 ];
+/* dificultad por etapa: corazones, segundos por pregunta, tolerancia de años, duración del fragmento, nivel de canciones y modo */
+const CFG=[
+ {hearts:3,time:25,tol:1,clip:12,lv:[1],mode:'group'},
+ {hearts:3,time:22,tol:1,clip:12,lv:[1],mode:'song'},
+ {hearts:3,time:20,tol:1,clip:12,lv:[2],mode:'song'},
+ {hearts:2,time:18,tol:0,clip:10,lv:[2],mode:'song'},
+ {hearts:2,time:15,tol:0,clip:8,lv:[3],mode:'song'},
+ {hearts:2,time:12,tol:0,clip:7,lv:[2,3],mode:'song'}
+];
+const PER_STAGE={text:5,audio:2};
 const G={
  bts:{n:'BTS',y:2013,c:['#7b4fd6','#c9a7ff'],f:'ARMY',d:'"Bangtan Sonyeondan" significa "chicos a prueba de balas".'},
  twice:{n:'TWICE',y:2015,c:['#ff5fa2','#ffc49b'],f:'ONCE',d:'Se formaron en el reality SIXTEEN de JYP.'},
@@ -180,62 +205,120 @@ const G={
  unit:{n:'UNI.T',y:2018,c:['#1aa596','#a7f5e2'],f:'The Unit',d:'Idols que buscaban una segunda oportunidad.'}
 };
 const ORDER=Object.keys(G);
-/* tipos: mc, tf, audio, year, order. En mc/audio la primera opción es la correcta (se baraja al mostrar). */
-const Q=[
+/* nombres de canciones por grupo, usados como opciones falsas */
+const SONGS={
+ bts:['Dynamite','Butter','Boy With Luv','FAKE LOVE','DNA','FIRE','IDOL','Spring Day'],
+ twice:['TT','CHEER UP','FANCY','What is Love?','LIKEY','Feel Special','Like Ooh-Ahh','SIGNAL'],
+ blackpink:['How You Like That','DDU-DU DDU-DU','Kill This Love','BOOMBAYAH','WHISTLE','Pink Venom','Lovesick Girls'],
+ redvelvet:['Psycho','Bad Boy','Red Flavor','Russian Roulette','Dumb Dumb','Feel My Rhythm'],
+ iu:['Blueming','Palette','Good Day','Celebrity','Through the Night','LILAC'],
+ aespa:['Next Level','Savage','Black Mamba','Spicy','Girls','Drama'],
+ gidle:['TOMBOY','Queencard','LATATA','HANN','Nxde','Oh my god'],
+ lesserafim:['ANTIFRAGILE','UNFORGIVEN','FEARLESS','Perfect Night','EASY'],
+ newjeans:['Hype Boy','Ditto','OMG','Super Shy','Attention','ETA','Cookie'],
+ gfriend:['Me Gustas Tu','Rough','Glass Bead','Navillera','Fingertip'],
+ ikon:['Love Scenario','Killing Me','My Type','Rhythm Ta','Goodbye Road'],
+ akmu:['How can I love the heartbreak','200%','Give Love','Re-Bye','Love Lee'],
+ bigbang:['Fantastic Baby','Bang Bang Bang','Haru Haru','Lies','Loser','Flower Road']
+};
+/* MVs oficiales verificados. l = nivel (1 muy conocida, 3 difícil) */
+const MV=[
+ {g:'bts',n:'Dynamite',v:'gdZLi9oWNZg',s:47,y:2020,l:1},{g:'bts',n:'Butter',v:'WMweEpGlu_U',s:20,y:2021,l:1},{g:'bts',n:'Boy With Luv',v:'XsX3ATc3FbA',s:55,y:2019,l:1},
+ {g:'bts',n:'FAKE LOVE',v:'7C2z4GqqS5E',s:60,y:2018,l:2},{g:'bts',n:'DNA',v:'MBdVXkSdhwU',s:50,y:2017,l:3},
+ {g:'twice',n:'TT',v:'ePpPVE-GGJw',s:58,y:2016,l:1},{g:'twice',n:'FANCY',v:'kOHB85vDuow',s:50,y:2019,l:1},{g:'twice',n:'CHEER UP',v:'c7rCyll5AeY',s:55,y:2016,l:2},
+ {g:'twice',n:'What is Love?',v:'i0p1bmr0EmE',s:55,y:2018,l:2},{g:'twice',n:'Feel Special',v:'3ymwOvzhwHs',s:58,y:2019,l:2},{g:'twice',n:'LIKEY',v:'V2hlQkVJZhE',s:55,y:2017,l:3},
+ {g:'blackpink',n:'How You Like That',v:'ioNng23DkIM',s:55,y:2020,l:1},{g:'blackpink',n:'DDU-DU DDU-DU',v:'IHNzOHi8sJs',s:50,y:2018,l:1},{g:'blackpink',n:'Kill This Love',v:'2S24-y0Ij3Y',s:45,y:2019,l:1},{g:'blackpink',n:'BOOMBAYAH',v:'bwmSjveL3Lc',s:50,y:2016,l:2},
+ {g:'redvelvet',n:'Psycho',v:'uR8Mrt1IpXg',s:50,y:2019,l:1},{g:'redvelvet',n:'Bad Boy',v:'J_CFBjAyPWE',s:50,y:2018,l:2},{g:'redvelvet',n:'Red Flavor',v:'WyiIGEHQP8o',s:45,y:2017,l:2},
+ {g:'iu',n:'Blueming',v:'D1PvIWdJ8xo',s:55,y:2019,l:2},{g:'iu',n:'Palette',v:'d9IxdwEFk1c',s:60,y:2017,l:3},{g:'iu',n:'Good Day',v:'jeqdYqsrsA0',s:60,y:2010,l:3},
+ {g:'aespa',n:'Next Level',v:'4TWR90KJl84',s:40,y:2021,l:1},{g:'aespa',n:'Savage',v:'WPdWvnAAurg',s:45,y:2021,l:2},{g:'aespa',n:'Black Mamba',v:'ZeerrnuLi5E',s:45,y:2020,l:3},{g:'aespa',n:'Spicy',v:'Os_heh8vPfs',s:45,y:2023,l:3},
+ {g:'gidle',n:'TOMBOY',v:'Jh4QFaPmdss',s:50,y:2022,l:2},{g:'gidle',n:'Queencard',v:'7HDeem-JaSY',s:50,y:2023,l:2},
+ {g:'lesserafim',n:'ANTIFRAGILE',v:'pyf8cbqyfPs',s:40,y:2022,l:2},{g:'lesserafim',n:'UNFORGIVEN',v:'UBURTj20HXI',s:50,y:2023,l:3},{g:'lesserafim',n:'FEARLESS',v:'4vbDFu0PUew',s:45,y:2022,l:3},
+ {g:'newjeans',n:'Hype Boy',v:'11cta61wi0g',s:56,y:2022,l:1},{g:'newjeans',n:'Ditto',v:'pSUydWEqKwE',s:60,y:2022,l:2},{g:'newjeans',n:'OMG',v:'_ZAgIHmHLdc',s:50,y:2023,l:2},
+ {g:'newjeans',n:'Super Shy',v:'ArmDp-zijuc',s:40,y:2023,l:2},{g:'newjeans',n:'Attention',v:'js1CtxSY38I',s:50,y:2022,l:3},
+ {g:'gfriend',n:'Me Gustas Tu',v:'YYHyAIFG3iI',s:55,y:2015,l:2},{g:'gfriend',n:'Rough',v:'0VKcLPdY9lI',s:55,y:2016,l:3},
+ {g:'ikon',n:'Love Scenario',v:'vecSVX1QYbQ',s:50,y:2018,l:1},
+ {g:'akmu',n:'How can I love the heartbreak',v:'m3DZsBw5bnE',s:68,y:2019,l:3},
+ {g:'bigbang',n:'Fantastic Baby',v:'AAbokV76tkU',s:58,y:2012,l:1},{g:'bigbang',n:'Bang Bang Bang',v:'2ips2mM7Zqw',s:55,y:2015,l:2},{g:'bigbang',n:'Haru Haru',v:'MzCbEdtNbJ0',s:60,y:2008,l:3}
+];
+/* Banco de preguntas por etapa. mc: la primera opción es la correcta. year/order según la etapa. */
+const TQ=[
  [ // Trainee
   {t:'mc',g:'bts',q:'¿Cuántos integrantes tiene BTS?',o:['7','5','6','9'],h:'Es el número de la suerte.',f:'Son <b>RM, Jin, SUGA, j-hope, Jimin, V y Jungkook</b>.'},
-  {t:'audio',g:'bts',v:'gdZLi9oWNZg',s:47,q:'¿Qué canción de BTS es esta?',o:['Dynamite','Butter','Fake Love','DNA'],h:'💥🕺🪩 Explota como un fuego artificial.',f:'"Dynamite" (2020) fue su <b>primera canción completamente en inglés</b>.'},
+  {t:'mc',g:'bts',q:'¿Cómo se llama el fandom de BTS?',o:['ARMY','ONCE','BLINK','VIP'],h:'Como un ejército.',f:'<b>ARMY</b> significa "Adorable Representative M.C. for Youth".'},
   {t:'mc',g:'blackpink',q:'¿Cómo se llama el fandom de BLACKPINK?',o:['BLINK','ONCE','ARMY','MY'],h:'Mezcla "black" y "pink"… y también es parpadear.',f:'<b>BLINK</b> junta "black" y "pink".'},
   {t:'tf',g:'twice',q:'TWICE tiene 9 integrantes.',a:true,h:'Nayeon, Jeongyeon, Momo, Sana, Jihyo, Mina, Dahyun, Chaeyoung, Tzuyu… cuéntalas.',f:'Tres son japonesas (<b>Momo, Sana y Mina</b>) y Tzuyu es de Taiwán.'},
-  {t:'audio',g:'blackpink',v:'ioNng23DkIM',s:55,q:'¿Qué grupo canta esta canción?',o:['BLACKPINK','TWICE','aespa','(G)I-DLE'],h:'🖤💗 "How you like that?"',f:'"How You Like That" (2020) rompió récords de vistas en sus primeras 24 horas.'},
-  {t:'mc',g:'iu',q:'IU es solista. ¿Cómo se llama su fandom?',o:['UAENA','VIP','Neverland','Monbebe'],h:'Empieza con U, como "you".',f:'El nombre <b>IU</b> significa "tú y yo nos volvemos uno a través de la música".'}
+  {t:'mc',g:'twice',q:'¿Cómo se llama el fandom de TWICE?',o:['ONCE','TWICE-ies','Candy','Buddy'],h:'Si los amas una vez, ellas te aman dos veces.',f:'<b>ONCE</b>: "si nos amas una vez, te amaremos dos veces".'},
+  {t:'mc',g:'blackpink',q:'¿De qué país es Lisa de BLACKPINK?',o:['Tailandia','Japón','Australia','China'],h:'Su capital es Bangkok.',f:'Lisa nació en <b>Tailandia</b> y habla tailandés, inglés, coreano y japonés.'},
+  {t:'mc',g:'blackpink',q:'¿Quién es la maknae (la menor) de BLACKPINK?',o:['Lisa','Rosé','Jennie','Jisoo'],h:'Nació en marzo de 1997.',f:'<b>Lisa</b> es la menor; Jisoo es la mayor.'},
+  {t:'mc',g:'iu',q:'IU es solista. ¿Cómo se llama su fandom?',o:['UAENA','VIP','Neverland','Monbebe'],h:'Empieza con U, como "you".',f:'El nombre <b>IU</b> significa "tú y yo nos volvemos uno a través de la música".'},
+  {t:'tf',g:'newjeans',q:'NewJeans tiene 5 integrantes.',a:true,h:'Minji, Hanni, Danielle, Haerin y…',f:'<b>Minji, Hanni, Danielle, Haerin y Hyein</b>.'},
+  {t:'mc',g:'twice',q:'¿Cuál de estas NO es integrante de TWICE?',o:['Yeri','Nayeon','Sana','Tzuyu'],h:'Es de Red Velvet.',f:'<b>Yeri</b> es la maknae de Red Velvet.'},
+  {t:'mc',g:'blackpink',q:'¿Cuántas integrantes tiene BLACKPINK?',o:['4','5','3','6'],h:'Jisoo, Jennie, Rosé y…',f:'<b>Jisoo, Jennie, Rosé y Lisa</b>.'}
  ],
  [ // Debut
-  {t:'mc',g:'twice',q:'¿Con qué canción debutó TWICE en 2015?',o:['Like Ooh-Ahh','Cheer Up','TT','Fancy'],h:'Tiene "Ooh" y "Ahh".',f:'El MV de "Like Ooh-Ahh" tenía <b>temática de zombis</b>.'},
-  {t:'audio',g:'twice',v:'ePpPVE-GGJw',s:58,q:'¿Qué canción de TWICE es?',o:['TT','Cheer Up','Fancy','What is Love?'],h:'😭😭 Las dos letras son una carita llorando.',f:'El gesto de poner las manos en "T" junto a los ojos se volvió <b>viral en 2016</b>.'},
+  {t:'mc',g:'twice',q:'¿Con qué canción debutó TWICE en 2015?',o:['Like Ooh-Ahh','CHEER UP','TT','FANCY'],h:'Tiene "Ooh" y "Ahh".',f:'El MV de "Like Ooh-Ahh" tenía <b>temática de zombis</b>.'},
   {t:'mc',g:'bigbang',q:'¿Qué agencia formó a BIGBANG, BLACKPINK, iKON y AKMU?',o:['YG','SM','JYP','HYBE'],h:'Dos letras: la Y y la G.',f:'<b>YG Entertainment</b> la fundó Yang Hyun-suk, exintegrante de Seo Taiji and Boys.'},
+  {t:'mc',g:'twice',q:'¿Qué agencia formó a TWICE?',o:['JYP','SM','YG','Cube'],h:'Las iniciales de Park Jin-young.',f:'<b>JYP Entertainment</b>, fundada por Park Jin-young.'},
+  {t:'mc',g:'aespa',q:'¿Qué agencia tiene a Red Velvet y a aespa?',o:['SM','JYP','YG','Starship'],h:'Dos letras, la primera es S.',f:'<b>SM Entertainment</b>, la casa de Girls\' Generation y EXO.'},
   {t:'tf',g:'akmu',q:'AKMU es un dúo de hermanos.',a:true,h:'Comparten apellido: Lee.',f:'<b>Chanhyuk y Suhyun</b> ganaron el programa K-pop Star 2 antes de debutar.'},
   {t:'year',g:'redvelvet',q:'¿En qué año debutó Red Velvet con "Happiness"?',a:2014,min:2008,max:2020,f:'Debutaron con 4 integrantes; <b>Yeri se unió en 2015</b>.'},
-  {t:'audio',g:'ikon',v:'vecSVX1QYbQ',s:50,q:'¿Qué grupo canta esta canción?',o:['iKON','BIGBANG','MONSTA X','BTS'],h:'🎤🫶 Es de 2018 y la cantaban hasta los niños.',f:'"Love Scenario" estuvo <b>semanas en el #1</b> de las listas coreanas.'},
-  {t:'mc',g:'newjeans',q:'¿Con qué canción debutó NewJeans en 2022?',o:['Attention','Ditto','OMG','Super Shy'],h:'Pide que le prestes… atención.',f:'Soltaron el MV <b>de sorpresa</b>, sin teasers previos.'}
+  {t:'mc',g:'newjeans',q:'¿Con qué canción debutó NewJeans en 2022?',o:['Attention','Ditto','OMG','Super Shy'],h:'Pide que le prestes… atención.',f:'Soltaron el MV <b>de sorpresa</b>, sin teasers previos.'},
+  {t:'mc',g:'blackpink',q:'¿Con qué debutó BLACKPINK en 2016?',o:['WHISTLE y BOOMBAYAH','DDU-DU DDU-DU','Playing with Fire','As If It\'s Your Last'],h:'Fue un debut doble, con un silbido.',f:'Debutaron con <b>dos canciones a la vez</b>: "WHISTLE" y "BOOMBAYAH".'},
+  {t:'mc',g:'bts',q:'¿Con qué canción debutó BTS en 2013?',o:['No More Dream','Boy In Luv','I NEED U','Danger'],h:'"Ya no más sueños".',f:'Debutaron el <b>13 de junio de 2013</b>, fecha que ARMY celebra cada año.'},
+  {t:'tf',g:'bts',q:'Jungkook es el integrante más joven de BTS.',a:true,h:'Le dicen "Golden Maknae".',f:'A <b>Jungkook</b> le dicen "Golden Maknae" porque es bueno en todo.'},
+  {t:'mc',g:'twice',q:'¿Quién es la líder de TWICE?',o:['Jihyo','Nayeon','Jeongyeon','Momo'],h:'Fue trainee en JYP durante 10 años.',f:'<b>Jihyo</b> entrenó casi 10 años antes de debutar.'}
  ],
  [ // Primera victoria
-  {t:'audio',g:'gfriend',v:'YYHyAIFG3iI',s:55,q:'¿Qué grupo canta esta canción?',o:['GFRIEND','TWICE','Red Velvet','I.O.I'],h:'🌧️💃 Una canción con título en español.',f:'Es <b>"Me Gustas Tu"</b> (2015). En coreano se llama "Desde hoy, nosotros".'},
   {t:'mc',g:'gfriend',q:'"Me Gustas Tu" de GFRIEND se hizo viral porque…',o:['Resbalaban en un escenario mojado y siguieron bailando','La cantaron entera en español','Se presentaron bajo la nieve','Un fan subió a bailar con ellas'],h:'Llovía y el piso estaba resbaloso.',f:'El video de <b>Yuju levantándose una y otra vez</b> dio la vuelta al mundo.'},
   {t:'mc',g:'lesserafim',q:'"LE SSERAFIM" es un anagrama de…',o:['I\'m fearless','Feel the sea','Life is a miracle','Smile for me'],h:'Su fandom se llama FEARNOT.',f:'Por eso su primer álbum se llamó <b>"FEARLESS"</b> (2022).'},
+  {t:'mc',g:'lesserafim',q:'Antes de LE SSERAFIM, Chaewon y Sakura estaban en…',o:['IZ*ONE','I.O.I','TWICE','GFRIEND'],h:'Un grupo que salió de Produce 48.',f:'<b>IZ*ONE</b> salió de Produce 48; Sakura además venía de HKT48 en Japón.'},
   {t:'mc',g:'monstax',q:'MONSTA X se formó en el programa de supervivencia…',o:['No.Mercy','SIXTEEN','Produce 101','Mix & Match'],h:'"Sin piedad", en inglés.',f:'Su fandom se llama <b>Monbebe</b>.'},
-  {t:'audio',g:'newjeans',v:'11cta61wi0g',s:56,q:'¿Qué canción de NewJeans es?',o:['Hype Boy','Ditto','OMG','Super Shy'],h:'🐰💙 "\'Cause I know what you like, boy…"',f:'El <b>"Hype Boy challenge"</b> fue de los retos de baile más famosos de 2022.'},
   {t:'mc',g:'ioi',q:'¿De qué programa salió I.O.I en 2016?',o:['Produce 101','The Unit','SIXTEEN','Girls Planet 999'],h:'101 chicas compitiendo.',f:'Eran 11 integrantes y <b>Jeon Somi</b> quedó en primer lugar.'},
-  {t:'mc',g:'redvelvet',q:'¿Quién se unió a Red Velvet en 2015 como quinta integrante?',o:['Yeri','Joy','Wendy','Seulgi'],h:'Es la maknae (la menor).',f:'La líder del grupo es <b>Irene</b>.'}
+  {t:'mc',g:'ioi',q:'¿Cuántas integrantes tenía I.O.I?',o:['11','9','12','7'],h:'Como un equipo de fútbol.',f:'<b>11</b>, elegidas por votación del público.'},
+  {t:'mc',g:'ioi',q:'¿Quién quedó en primer lugar en Produce 101 y fue la center de I.O.I?',o:['Jeon Somi','Chungha','Kim Sejeong','Choi Yoojung'],h:'Luego fue solista con "BIRTHDAY".',f:'<b>Jeon Somi</b> luego debutó como solista en YG/The Black Label.'},
+  {t:'mc',g:'redvelvet',q:'¿Quién se unió a Red Velvet en 2015 como quinta integrante?',o:['Yeri','Joy','Wendy','Seulgi'],h:'Es la maknae (la menor).',f:'La líder del grupo es <b>Irene</b>.'},
+  {t:'mc',g:'blackpink',q:'Rosé de BLACKPINK creció en…',o:['Australia','Canadá','Estados Unidos','Inglaterra'],h:'Canguros y koalas.',f:'Nació en Nueva Zelanda y creció en <b>Melbourne, Australia</b>.'},
+  {t:'tf',g:'iu',q:'IU también es actriz y protagonizó "Hotel del Luna".',a:true,h:'También salió en "My Mister".',f:'<b>Hotel del Luna</b> (2019) fue uno de los dramas más vistos de ese año.'},
+  {t:'mc',g:'twice',q:'¿De dónde es Tzuyu de TWICE?',o:['Taiwán','Japón','China','Tailandia'],h:'Una isla cerca de China.',f:'<b>Tzuyu</b> es de Tainan, Taiwán.'}
  ],
  [ // Gira mundial
   {t:'order',g:['bigbang','iu','redvelvet','blackpink'],q:'Ordénalos del debut más antiguo al más reciente.',f:'<b>BIGBANG 2006 → IU 2008 → Red Velvet 2014 → BLACKPINK 2016</b>.'},
-  {t:'audio',g:'redvelvet',v:'uR8Mrt1IpXg',s:50,q:'¿Qué canción de Red Velvet es?',o:['Psycho','Bad Boy','Red Flavor','Russian Roulette'],h:'😵‍💫 "You got me feeling like a…"',f:'"Psycho" salió el <b>23 de diciembre de 2019</b>, casi en Navidad.'},
+  {t:'order',g:['twice','gidle','aespa','newjeans'],q:'Ordénalos del debut más antiguo al más reciente.',f:'<b>TWICE 2015 → (G)I-DLE 2018 → aespa 2020 → NewJeans 2022</b>.'},
+  {t:'order',g:['bts','redvelvet','monstax','gidle'],q:'Ordénalos del debut más antiguo al más reciente.',f:'<b>BTS 2013 → Red Velvet 2014 → MONSTA X 2015 → (G)I-DLE 2018</b>.'},
   {t:'year',g:'bts',q:'¿En qué año "Dynamite" llegó al #1 del Billboard Hot 100?',a:2020,min:2012,max:2023,f:'BTS fue el <b>primer grupo coreano</b> en conseguirlo.'},
   {t:'mc',g:'blackpink',q:'BLACKPINK fue el primer grupo femenino de K-pop en presentarse en…',o:['Coachella','el Super Bowl','los Oscar','el Mundial'],h:'Un festival en el desierto de California.',f:'Fue en <b>2019</b>, y en 2023 volvieron como cabeza de cartel.'},
-  {t:'audio',g:'aespa',v:'4TWR90KJl84',s:40,q:'¿Qué grupo canta esta canción?',o:['aespa','LE SSERAFIM','NewJeans','BLACKPINK'],h:'🦾🌌 "I\'m on the next level…"',f:'Es <b>"Next Level"</b> (2021). Su debut fue con "Black Mamba".'},
   {t:'mc',g:'gidle',q:'¿Quién es la líder de (G)I-DLE, que además compone sus canciones?',o:['Soyeon','Miyeon','Yuqi','Shuhua'],h:'Empieza con S y rapea.',f:'<b>Soyeon y Miyeon</b> también cantaron "POP/STARS" con el grupo virtual K/DA.'},
-  {t:'order',g:['twice','gidle','aespa','newjeans'],q:'Ordénalos del debut más antiguo al más reciente.',f:'<b>TWICE 2015 → (G)I-DLE 2018 → aespa 2020 → NewJeans 2022</b>.'}
+  {t:'mc',g:'aespa',q:'¿Con qué canción debutó aespa en 2020?',o:['Black Mamba','Next Level','Savage','Spicy'],h:'Una serpiente.',f:'Cada integrante tiene un avatar virtual, su <b>"ae"</b>.'},
+  {t:'mc',g:'bts',q:'En 2018 BTS dio un discurso en…',o:['la ONU','el Parlamento Europeo','la FIFA','la NASA'],h:'Fue para UNICEF.',f:'RM habló en la <b>Asamblea General de la ONU</b> sobre "Love Yourself".'},
+  {t:'mc',g:'twice',q:'¿Cuál de estas integrantes de TWICE NO es japonesa?',o:['Dahyun','Momo','Sana','Mina'],h:'Es coreana y famosa por su "eagle dance".',f:'<b>Dahyun</b> es coreana; Momo, Sana y Mina son japonesas.'},
+  {t:'tf',g:'aespa',q:'aespa debutó antes que NewJeans.',a:true,h:'Una en 2020, la otra en 2022.',f:'<b>aespa en 2020</b>, NewJeans en 2022.'},
+  {t:'mc',g:'ikon',q:'¿De qué programas de supervivencia salió iKON?',o:['WIN y MIX & MATCH','Produce 101','SIXTEEN','No.Mercy'],h:'Uno de ellos se llama "ganar" en inglés.',f:'YG los formó con <b>WIN (2013) y MIX & MATCH (2014)</b>.'}
  ],
  [ // Comeback
   {t:'mc',g:'gfriend',q:'¿Con qué canción debutó GFRIEND en 2015?',o:['Glass Bead','Me Gustas Tu','Rough','Navillera'],h:'Una cuentita de cristal.',f:'Su fandom se llama <b>Buddy</b>.'},
-  {t:'audio',g:'lesserafim',v:'pyf8cbqyfPs',s:40,q:'¿Qué grupo canta esta canción?',o:['LE SSERAFIM','aespa','(G)I-DLE','IZ*ONE'],h:'🧊💥 "Anti-ti-ti-ti fragile…"',f:'Es <b>"ANTIFRAGILE"</b> (2022). Chaewon y Sakura venían de IZ*ONE.'},
   {t:'mc',g:'ioi',q:'¿Quién produjo "Very Very Very" de I.O.I?',o:['Park Jin-young (JYP)','Teddy','G-Dragon','Bang Si-hyuk'],h:'Es el fundador de la agencia de TWICE.',f:'Fue una de las canciones <b>más exitosas</b> del grupo en 2016.'},
   {t:'mc',g:'unit',q:'¿De qué programa salió el grupo UNI.T en 2018?',o:['The Unit','Produce 101','Mix Nine','Idol School'],h:'El nombre del grupo lo dice.',f:'Era un programa para idols que buscaban una <b>segunda oportunidad</b>.'},
-  {t:'audio',g:'iu',v:'D1PvIWdJ8xo',s:55,q:'¿Qué canción de IU es esta?',o:['Blueming','Palette','Good Day','Celebrity'],h:'💙🌸 Florecer… pero en azul.',f:'"Blueming" (2019) juega con <b>"blue" y "blooming"</b>.'},
   {t:'tf',g:'gidle',q:'Dos integrantes de (G)I-DLE cantaron en "POP/STARS" del grupo virtual K/DA.',a:true,h:'Piensa en un videojuego muy famoso.',f:'<b>Miyeon y Soyeon</b>, para League of Legends, en 2018.'},
   {t:'mc',g:'lesserafim',q:'Antes de ser idol, Kazuha de LE SSERAFIM era…',o:['bailarina de ballet','patinadora','gimnasta','nadadora'],h:'Puntas, tutú y mucha disciplina.',f:'Estudió <b>ballet en los Países Bajos</b>.'},
-  {t:'year',g:'bigbang',q:'¿En qué año debutó BIGBANG?',a:2006,min:2000,max:2014,f:'Su lightstick es una <b>corona amarilla</b>.'}
+  {t:'year',g:'bigbang',q:'¿En qué año debutó BIGBANG?',a:2006,min:2000,max:2014,f:'Su lightstick es una <b>corona amarilla</b>.'},
+  {t:'mc',g:'iu',q:'¿Qué canción de IU es famosa por su "nota alta en tres pasos"?',o:['Good Day','Palette','Blueming','Celebrity'],h:'Un buen día…',f:'Salió en <b>2010</b> y la convirtió en "la hermanita de la nación".'},
+  {t:'mc',g:'bigbang',q:'¿Quién es el líder de BIGBANG y su principal compositor?',o:['G-Dragon','Taeyang','T.O.P','Daesung'],h:'Su nombre tiene un dragón.',f:'<b>G-Dragon</b> compuso "Haru Haru", "Fantastic Baby" y muchas más.'},
+  {t:'mc',g:'bigbang',q:'¿Qué forma tiene el lightstick de BIGBANG?',o:['Una corona','Una estrella','Un martillo','Un corazón'],h:'Como de rey.',f:'La <b>corona amarilla</b> es uno de los lightsticks más famosos del K-pop.'},
+  {t:'year',g:'gfriend',q:'¿En qué año se separó GFRIEND?',a:2021,min:2015,max:2024,f:'Su contrato terminó en <b>mayo de 2021</b>.'},
+  {t:'mc',g:'lesserafim',q:'Además de Sakura, ¿qué integrante de LE SSERAFIM es japonesa?',o:['Kazuha','Yunjin','Eunchae','Chaewon'],h:'La ex bailarina de ballet.',f:'<b>Kazuha</b> es de Japón, igual que Sakura.'}
  ],
  [ // Daesang
-  {t:'audio',g:'bigbang',v:'AAbokV76tkU',s:58,q:'¿Qué canción de BIGBANG es?',o:['Fantastic Baby','Bang Bang Bang','Flower Road','Haru Haru'],h:'💥👑 "Wow… ___ baby"',f:'"Fantastic Baby" (2012) sigue siendo <b>un himno en las fiestas</b>.'},
   {t:'mc',g:'monstax',q:'¿Cómo se llama el fandom de MONSTA X?',o:['Monbebe','Neverland','ReVeluv','iKONIC'],h:'En francés "mon bébé" es "mi bebé".',f:'<b>Monbebe</b> viene de "mon bébé".'},
-  {t:'audio',g:'gidle',v:'Jh4QFaPmdss',s:50,q:'¿Qué grupo canta esta canción?',o:['(G)I-DLE','LE SSERAFIM','aespa','Red Velvet'],h:'🎸😼 Una chica que no sigue las reglas.',f:'Es <b>"TOMBOY"</b> (2022), escrita por Soyeon.'},
   {t:'mc',g:'twice',q:'¿En qué reality se formó TWICE?',o:['SIXTEEN','Produce 101','No.Mercy','WIN'],h:'Eran 16 trainees.',f:'De 16 participantes quedaron <b>9</b>.'},
   {t:'mc',g:'akmu',q:'¿Qué temporada de K-pop Star ganó AKMU?',o:['La 2','La 1','La 3','La 4'],h:'Ni la primera ni la tercera.',f:'Debutaron en 2014 con el álbum <b>"Play"</b> y la canción "200%".'},
-  {t:'audio',g:'akmu',v:'m3DZsBw5bnE',s:68,q:'¿Quién canta esta canción?',o:['AKMU','IU','BIGBANG','iKON'],h:'👫💔 Unos hermanos con voces muy dulces.',f:'Es <b>"How can I love the heartbreak, you\'re the one I love"</b> (2019).'},
-  {t:'year',g:'redvelvet',q:'¿En qué año salió "Psycho" de Red Velvet?',a:2019,min:2014,max:2023,f:'Salió a finales de <b>2019</b> y es de sus canciones más queridas.'},
-  {t:'mc',g:'newjeans',q:'¿Cómo se llama el fandom de NewJeans?',o:['Bunnies','MY','FEARNOT','ONCE'],h:'Su mascota es un conejito.',f:'Por eso el <b>conejito</b> aparece en todo su universo.'}
+  {t:'mc',g:'newjeans',q:'¿Cómo se llama el fandom de NewJeans?',o:['Bunnies','MY','FEARNOT','ONCE'],h:'Su mascota es un conejito.',f:'Por eso el <b>conejito</b> aparece en todo su universo.'},
+  {t:'year',g:'redvelvet',q:'¿En qué año salió "Psycho" de Red Velvet?',a:2019,min:2014,max:2023,f:'Salió el <b>23 de diciembre de 2019</b>, casi en Navidad.'},
+  {t:'year',g:'iu',q:'¿En qué año debutó IU?',a:2008,min:2003,max:2015,f:'Debutó a los <b>15 años</b> con "Lost Child".'},
+  {t:'year',g:'ioi',q:'¿En qué año se emitió Produce 101 y debutó I.O.I?',a:2016,min:2010,max:2020,f:'I.O.I estuvo activo de <b>2016 a enero de 2017</b>.'},
+  {t:'mc',g:'iu',q:'¿Qué canción de IU tiene colaboración de G-Dragon?',o:['Palette','Blueming','Celebrity','Good Day'],h:'Como la paleta de un pintor.',f:'<b>"Palette"</b> (2017) habla de cumplir 25 años.'},
+  {t:'mc',g:'lesserafim',q:'Huh Yunjin de LE SSERAFIM creció en…',o:['Estados Unidos','Canadá','Australia','Japón'],h:'Nueva York.',f:'<b>Yunjin</b> creció en Nueva York y antes estuvo en IZ*ONE.'},
+  {t:'mc',g:'redvelvet',q:'¿Qué integrante de Red Velvet vivió en Canadá antes de debutar?',o:['Wendy','Joy','Irene','Seulgi'],h:'Es la vocalista principal.',f:'<b>Wendy</b> estudió en Canadá y en Estados Unidos.'},
+  {t:'mc',g:'bts',q:'¿Cuál fue el primer grupo de K-pop nominado a un Grammy?',o:['BTS','BLACKPINK','BIGBANG','TWICE'],h:'Con "Dynamite".',f:'<b>BTS</b> fue nominado en 2021 por "Dynamite".'}
  ]
 ];
 const SECRET={
@@ -249,43 +332,102 @@ const SECRET={
 const NOPE=['Mmm… ¿segura? 🤨','¡Ey! Eso dolió 💔','Nop, inténtalo otra vez 😤','Te voy a acusar con tus hijos 🐾'];
 const LETTER='Eres la estrella más brillante y bonita de mi vida y de mi corazón. Eres increíble como nadie más y amo infinitamente estar contigo. ¡Felicidades mi amor!';
 
-/* ---------- estado ---------- */
-const KEY='rain-road-to-daesang-v1';
-const fresh=()=>({screen:'intro',stage:0,qi:0,hearts:3,fans:0,streak:0,cards:[],lights:3,chants:3,secret:{},sq:0,done:false,stageCards:[]});
+/* =================== ESTADO =================== */
+const KEY='rain-road-to-daesang-v2';
+const fresh=()=>({screen:'intro',stage:0,qi:0,hearts:3,fans:0,streak:0,cards:[],lights:2,chants:2,secret:{},sq:0,done:false,stageCards:[],plan:null,miss:0,usedAudio:[],perfects:0,runs:0});
 let S=fresh();
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&typeof s==='object')S=Object.assign(fresh(),s)}catch(e){}
-if(!S.done)S.screen='intro'; // al abrir, siempre pasa por el inicio
+if(!S.done)S.screen='intro';
+let muted=false;try{muted=localStorage.getItem('rain-muted')==='1'}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-let cur=null; // pregunta en pantalla
+let cur=null;
 const $=s=>document.querySelector(s);
 const scr=$('#screen');
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 
-/* ---------- iconos ---------- */
-const heart=(on)=>`<svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.2 4.3 2.4h2c.7-1.2 2.2-2.4 4.3-2.4 3.7 0 5.8 3.8 4.3 7.3C19.5 16.4 12 21 12 21z" fill="${on?'#ff5fae':'rgba(255,255,255,.18)'}"/></svg>`;
+/* =================== SONIDOS (Web Audio, sin archivos) =================== */
+let AC=null;
+function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return null}}if(AC.state==='suspended')AC.resume();return AC}
+function tone(f,t0,d,type,vol,f2){const c=ac();if(!c||muted)return;const t=c.currentTime+t0,o=c.createOscillator(),g=c.createGain();o.type=type||'triangle';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol||.15,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+d+.05)}
+function noise(t0,d,vol,f1,f2,q){const c=ac();if(!c||muted)return;const t=c.currentTime+t0,len=Math.max(1,Math.floor(c.sampleRate*d)),b=c.createBuffer(1,len,c.sampleRate),ch=b.getChannelData(0);for(let i=0;i<len;i++)ch[i]=Math.random()*2-1;const s=c.createBufferSource(),fl=c.createBiquadFilter(),g=c.createGain();s.buffer=b;fl.type='bandpass';fl.Q.value=q||1;fl.frequency.setValueAtTime(f1,t);fl.frequency.exponentialRampToValueAtTime(f2||f1,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(fl);fl.connect(g);g.connect(c.destination);s.start(t);s.stop(t+d)}
+function applause(t0,d,n){for(let i=0;i<(n||70);i++)noise(t0+Math.random()*d,.04,.03+Math.random()*.07,1500+Math.random()*2500,0,.8)}
+const SFX={
+ tap:()=>tone(700,0,.05,'sine',.06),
+ ok:()=>[523,659,784,1047].forEach((f,i)=>tone(f,i*.07,.28,'triangle',.17)),
+ streak:n=>{[1319,1568,2093].forEach((f,i)=>tone(f,.32+i*.06,.22,'sine',.09));if(n>=5)applause(.4,.8,30)},
+ bad:()=>{tone(233,0,.22,'square',.07,150);tone(156,.2,.4,'square',.07,90)},
+ timeup:()=>{tone(880,0,.08,'square',.06);tone(880,.12,.08,'square',.06);tone(294,.26,.5,'sawtooth',.07,98)},
+ tick:last=>tone(last?1500:1100,0,.05,'square',.04),
+ light:()=>{noise(0,.45,.12,300,5000,2);[880,1175,1568,2093].forEach((f,i)=>tone(f,.2+i*.05,.3,'sine',.07))},
+ chant:()=>{[0,.2,.4].forEach(t=>{noise(t,.13,.22,900,700,1.2);tone(t===.4?784:587,t,.12,'square',.04)});applause(.55,.5,20)},
+ card:()=>[1568,2093,2637].forEach((f,i)=>tone(f,i*.05,.18,'sine',.06)),
+ clear:()=>{[523,659,784,1047].forEach((f,i)=>tone(f,i*.12,.3,'triangle',.17));tone(1047,.5,.7,'triangle',.15);tone(784,.5,.7,'triangle',.09);tone(659,.5,.7,'triangle',.07)},
+ perfect:()=>{SFX.clear();[784,988,1175,1568,1976,2349].forEach((f,i)=>tone(f,1+i*.07,.35,'sine',.08));applause(1,1.8,90)},
+ secret:()=>[1047,1319,1568,1319,1760,2093].forEach((f,i)=>tone(f,i*.14,.45,'sine',.09)),
+ nope:()=>{tone(392,0,.16,'triangle',.12,330);tone(311,.16,.3,'triangle',.12,262)},
+ lose:()=>[392,370,349,330].forEach((f,i)=>tone(f,i*.22,.3,'triangle',.12)),
+ daesang:()=>{[[392,0],[523,.15],[659,.3],[784,.45],[1047,.7]].forEach(([f,t])=>{tone(f,t,.5,'triangle',.17);tone(f/2,t,.5,'sawtooth',.04)});[1047,1319,1568].forEach(f=>tone(f,1.05,1.4,'triangle',.11));applause(1.1,2.6,140)}
+};
+const sfx=(k,a)=>{try{SFX[k](a)}catch(e){}};
+
+/* =================== ICONOS =================== */
+const heart=on=>`<svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.2 4.3 2.4h2c.7-1.2 2.2-2.4 4.3-2.4 3.7 0 5.8 3.8 4.3 7.3C19.5 16.4 12 21 12 21z" fill="${on?'#ff5fae':'rgba(255,255,255,.18)'}"/></svg>`;
 const ICON={
  fans:'<svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.7 7-6.3-3.8-6.3 3.8 1.7-7L2 9.2l7.1-.6z" fill="#ffd166"/></svg>',
  light:'<svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="5.5" fill="#ff5fae"/><circle cx="12" cy="7" r="2.5" fill="#fff" opacity=".8"/><rect x="10.5" y="12" width="3" height="10" rx="1.5" fill="#b49bff"/></svg>',
  chant:'<svg viewBox="0 0 24 24"><path d="M3 10v4h3l5 4V6L6 10H3z" fill="#6fe0ff"/><path d="M15 8.5a5 5 0 010 7M17.5 6a8.5 8.5 0 010 12" stroke="#6fe0ff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
  card:'<svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2.5" fill="#b49bff"/><rect x="3" y="5" width="12" height="16" rx="2.5" fill="#ff5fae" stroke="#160c2b" stroke-width="1.5"/></svg>',
  mic:'<svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3" fill="#ff5fae"/><path d="M5 11a7 7 0 0014 0M12 18v4" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
+ clock:'<svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8" fill="none" stroke="#ffd166" stroke-width="2.4"/><path d="M12 9v4l3 2M9 2h6" stroke="#ffd166" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>',
+ dice:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5" fill="#b49bff"/><g fill="#160c2b"><circle cx="8" cy="8" r="1.7"/><circle cx="16" cy="16" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="16" cy="8" r="1.7"/><circle cx="8" cy="16" r="1.7"/></g></svg>',
+ son:'<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9H3z" fill="currentColor"/><path d="M16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
+ soff:'<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9H3z" fill="currentColor"/><path d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
  star:'<svg class="star" viewBox="0 0 24 24"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.7 7-6.3-3.8-6.3 3.8 1.7-7L2 9.2l7.1-.6z" fill="#fff"/></svg>'
 };
 
-/* ---------- HUD ---------- */
+/* =================== HUD =================== */
 function hud(){
- const inGame=S.screen==='q';
- $('#hud').innerHTML=`<div class="brand">Rain <b>·</b> <span class="ko" style="font-size:17px">데뷔</span></div>
-  ${inGame?`<span class="chip hearts" aria-label="${S.hearts} corazones">${[0,1,2].map(i=>heart(i<S.hearts)).join('')}</span>`:''}
+ const inGame=S.screen==='q';const max=CFG[S.stage].hearts;
+ $('#hud').className='hud'+(inGame?' play':'');$('#hud').innerHTML=`<div class="brand">Rain <b>·</b> <span class="ko" style="font-size:17px">데뷔</span></div>
+  ${inGame?`<span class="chip hearts" aria-label="${S.hearts} corazones">${Array.from({length:max},(_,i)=>heart(i<S.hearts)).join('')}</span>`:''}
   <span class="chip" aria-label="fans">${ICON.fans}${S.fans.toLocaleString('es')}</span>
-  <button class="chip chipbtn" id="openAlbum" aria-label="Abrir álbum">${ICON.card}${S.cards.filter(k=>k!=='us').length}/${ORDER.length}</button>`;
- $('#openAlbum').onclick=openAlbum;
+  <button class="chip chipbtn" id="openAlbum" aria-label="Abrir álbum">${ICON.card}${S.cards.filter(k=>k!=='us').length}/${ORDER.length}</button>
+  <button class="chip mutebtn" id="mute" aria-label="${muted?'Activar sonidos':'Silenciar sonidos'}">${muted?ICON.soff:ICON.son}</button>`;
+ $('#openAlbum').onclick=()=>{sfx('card');openAlbum()};
+ $('#mute').onclick=()=>{muted=!muted;try{localStorage.setItem('rain-muted',muted?'1':'0')}catch(e){}if(!muted)sfx('ok');hud()};
  const p=S.done?6:S.stage;
  $('#path').innerHTML=STAGES.map((s,i)=>`<div class="st ${i<p?'done':i===p?'now':''}"><div class="dot">${i<p?'✓':i+1}</div><small>${s.name}</small></div>`).join('');
 }
 
-/* ---------- pantallas ---------- */
-function go(screen){S.screen=screen;save();stopVideo();render()}
+/* =================== PLAN ALEATORIO =================== */
+function buildPlan(st){
+ const cfg=CFG[st];
+ const text=shuffle(TQ[st].map((_,i)=>i)).slice(0,PER_STAGE.text).map(i=>({k:'t',i}));
+ let cand=MV.filter(m=>cfg.lv.includes(m.l)&&!S.usedAudio.includes(m.v));
+ if(cand.length<PER_STAGE.audio)cand=MV.filter(m=>cfg.lv.includes(m.l));
+ const au=shuffle(cand).slice(0,PER_STAGE.audio).map(m=>{
+  S.usedAudio.push(m.v);
+  let o;
+  if(cfg.mode==='group')o=[G[m.g].n,...shuffle(ORDER.filter(k=>k!==m.g)).slice(0,3).map(k=>G[k].n)];
+  else o=[m.n,...shuffle(SONGS[m.g].filter(n=>n!==m.n)).slice(0,3)];
+  return {k:'a',v:m.v,o};
+ });
+ /* mezcla, sin dos canciones seguidas al inicio */
+ let plan=shuffle([...text,...au]);
+ if(plan[0].k==='a'){const j=plan.findIndex(x=>x.k==='t');[plan[0],plan[j]]=[plan[j],plan[0]]}
+ S.plan=plan;S.qi=0;S.hearts=cfg.hearts;S.miss=0;S.stageCards=[];
+}
+function getQ(item){
+ if(item.k==='t')return TQ[S.stage][item.i];
+ const m=MV.find(x=>x.v===item.v);const cfg=CFG[S.stage];
+ return {t:'audio',g:m.g,v:m.v,s:m.s,o:item.o,
+  q:cfg.mode==='group'?'¿Qué grupo canta esta canción?':`¿Qué canción ${m.g==='iu'?'de IU':'de '+G[m.g].n} es esta?`,
+  h:cfg.mode==='group'?`Debutaron en ${G[m.g].y}.`:`Salió en ${m.y}.`,
+  f:`Es <b>"${m.n}"</b> de ${G[m.g].n} (${m.y}).`};
+}
+
+/* =================== PANTALLAS =================== */
+function go(screen){S.screen=screen;save();stopVideo();stopTimer();render()}
 function render(){
  hud();
  if(S.done&&S.screen!=='final')S.screen='final';
@@ -297,89 +439,117 @@ function intro(){
  scr.innerHTML=`<div class="card">
   <p class="ko">안녕, Rain!</p>
   <h1>Bienvenida, trainee Rain</h1>
-  <p>Hoy empieza tu camino de idol. Responde preguntas de K-pop, junta fans y photocards, y llega hasta el <b>Daesang</b>, el premio más grande del año.</p>
+  <p>Tu camino de idol empieza otra vez, y ahora es <b>más difícil</b>. Responde, junta fans y photocards, y llega hasta el <b>Daesang</b>.</p>
   <ul class="rules">
-   <li>${ICON.mic}<span><b>6 etapas</b>: Trainee, Debut, Primera victoria, Gira mundial, Comeback y Daesang. Cada una es más difícil.</span></li>
-   <li>${heart(true)}<span>Tienes <b>3 corazones</b> por etapa. Si se acaban, repites la etapa (sin perder lo que ganaste).</span></li>
-   <li>${ICON.light}<span><b>Lightstick</b>: elimina dos respuestas incorrectas. ${ICON.chant}<b>Fanchant</b>: te da una pista.</span></li>
-   <li>${ICON.card}<span>Cada acierto desbloquea la <b>photocard</b> de ese grupo. ¡Colecciónalas todas!</span></li>
+   <li>${ICON.dice}<span>Cada partida trae <b>preguntas y canciones distintas</b>, elegidas al azar.</span></li>
+   <li>${ICON.clock}<span>Hay <b>tiempo límite</b>: empieza en 25 segundos y baja hasta 12 en el Daesang. En las de música, el reloj arranca cuando suena.</span></li>
+   <li>${heart(true)}<span><b>3 corazones</b> en las primeras etapas y solo <b>2</b> desde la Gira mundial. Ahí los años deben ser exactos.</span></li>
+   <li>${ICON.light}<span><b>Lightstick</b> quita dos respuestas malas y ${ICON.chant}<b>Fanchant</b> da una pista. Empiezas con 2 de cada uno; una etapa <b>perfecta</b> te regala más.</span></li>
+   <li>${ICON.card}<span>Cada acierto desbloquea la <b>photocard</b> de ese grupo.</span></li>
   </ul>
-  <p class="mute" style="font-size:14px">Algunas preguntas tienen <b>música</b>: sube el volumen 🔊. Y cuidado… hay etapas secretas.</p>
+  <p class="mute" style="font-size:14px">Sube el volumen 🔊: hay música y efectos de sonido. Y sí… siguen las etapas secretas.</p>
   <button class="big" id="start">${cont?'Continuar mi carrera':'Empezar mi carrera'}</button>
   ${cont?'<button class="big ghost" id="reset">Empezar desde cero</button>':''}
  </div>`;
- $('#start').onclick=()=>go(S.qi>0?'q':'stage');
- if(cont)$('#reset').onclick=()=>{if($('#reset').dataset.sure){S=fresh();save();render()}else{$('#reset').dataset.sure=1;$('#reset').textContent='¿Segura? Toca otra vez para borrar todo'}};
+ $('#start').onclick=()=>{sfx('tap');go(cont&&S.plan&&S.qi>0?'q':'stage')};
+ if(cont)$('#reset').onclick=()=>{if($('#reset').dataset.sure){const c=S.cards;S=fresh();S.cards=c;save();render()}else{$('#reset').dataset.sure=1;$('#reset').textContent='¿Segura? Toca otra vez para reiniciar la carrera'}};
 }
 function stageIntro(){
- const st=STAGES[S.stage];
+ const st=STAGES[S.stage],cfg=CFG[S.stage];
  scr.innerHTML=`<div class="card" style="text-align:center">
   <p class="kicker" style="justify-content:center"><span class="tag">Etapa ${S.stage+1} de 6</span></p>
   <p class="ko" style="font-size:34px;margin:0">${st.ko}</p>
   <h1>${st.full}</h1>
   <p>${st.intro}</p>
-  <p class="mute">${Q[S.stage].length} preguntas · 3 corazones</p>
+  <div class="specs"><span>${heart(true)}${cfg.hearts} corazones</span><span>${ICON.clock}${cfg.time} s por pregunta</span><span>${ICON.mic}${PER_STAGE.audio} canciones</span></div>
   <button class="big" id="go">¡Al escenario!</button></div>`;
- $('#go').onclick=()=>{S.qi=0;S.hearts=3;S.stageCards=[];go('q')};
+ $('#go').onclick=()=>{sfx('tap');buildPlan(S.stage);go('q')};
 }
 function question(){
- const q=Q[S.stage][S.qi];
- cur={q,answered:false,usedLight:false,usedChant:false,order:[],year:Math.round((q.min+q.max)/2)};
+ if(!S.plan){buildPlan(S.stage);save()}
+ const item=S.plan[S.qi],q=getQ(item),cfg=CFG[S.stage];
+ cur={q,answered:false,usedLight:false,usedChant:false,order:[],year:Math.round((q.min+q.max)/2),started:false};
  const tag={mc:'Opción múltiple',tf:'Verdadero o falso',audio:'Escucha y adivina',year:'¿En qué año?',order:'Ordena'}[q.t];
  let body='';
- if(q.t==='audio')body+=`<div class="vid hide" id="vid"><div class="ytwrap"><div id="yt"></div></div><div class="veil"><div class="eq"><i></i><i></i><i></i><i></i></div><b>Toca aquí para escuchar</b><span>El video está oculto hasta que respondas</span></div></div>
+ if(q.t==='audio')body+=`<div class="vid hide" id="vid"><div class="ytwrap"><div id="yt"></div></div><div class="veil"><div class="eq"><i></i><i></i><i></i><i></i></div><b>Toca aquí para escuchar</b><span>El reloj empieza cuando suene</span></div></div>
   <div class="vbtns"><button id="again">↺ Otra vez</button><button id="more">+5 segundos</button></div>`;
  body+=`<h2 style="margin-top:${q.t==='audio'?'14px':'0'}">${q.q}</h2>`;
  if(q.t==='mc'||q.t==='audio'){cur.opts=shuffle(q.o);body+=`<div class="opts">${cur.opts.map((o,i)=>`<button class="opt" data-v="${i}"><span class="k">${'ABCD'[i]}</span><span>${o}</span></button>`).join('')}</div>`}
  if(q.t==='tf')body+=`<div class="opts tf"><button class="opt" data-v="1">Verdadero</button><button class="opt" data-v="0">Falso</button></div>`;
  if(q.t==='year')body+=`<div class="year"><button id="ym" aria-label="Menos">−</button><output id="yo">${cur.year}</output><button id="yp" aria-label="Más">+</button></div>
-  <input type="range" id="yr" min="${q.min}" max="${q.max}" value="${cur.year}" aria-label="Año"><p class="mute" style="font-size:14px;text-align:center">Si aciertas el año exacto ganas bonus; a 1 año de distancia también cuenta.</p><button class="big" id="yok">Confirmar</button>`;
+  <input type="range" id="yr" min="${q.min}" max="${q.max}" value="${cur.year}" aria-label="Año"><p class="mute" style="font-size:14px;text-align:center">${cfg.tol?'Exacto = bonus; a 1 año de distancia también cuenta.':'En esta etapa tiene que ser el año exacto.'}</p><button class="big" id="yok">Confirmar</button>`;
  if(q.t==='order'){cur.items=shuffle(q.g);body+=`<p class="mute">Toca los grupos en orden. Toca otra vez para quitar.</p><div class="ord">${cur.items.map(k=>`<button class="opt" data-k="${k}"><span class="k">·</span><span>${G[k].n}</span></button>`).join('')}</div>`}
  const canLight=(q.t==='mc'||q.t==='audio')&&S.lights>0;
- const canChant=S.chants>0;
  scr.innerHTML=`<div class="card">
-  <div class="kicker"><span class="tag">${tag}</span><span>${STAGES[S.stage].full} · ${S.qi+1}/${Q[S.stage].length}</span></div>
+  <div class="kicker"><span class="tag">${tag}</span><span>${STAGES[S.stage].full} · ${S.qi+1}/${S.plan.length}</span></div>
+  <div class="timer" id="timer"><i id="tbar"></i><span id="tnum">${cfg.time}</span></div>
   ${body}
-  <div class="tools"><button class="tool" id="light" ${canLight?'':'disabled'}>${ICON.light}Lightstick ×${S.lights}</button><button class="tool" id="chant" ${canChant?'':'disabled'}>${ICON.chant}Fanchant ×${S.chants}</button></div>
+  <div class="tools"><button class="tool" id="light" ${canLight?'':'disabled'}>${ICON.light}Lightstick ×${S.lights}</button><button class="tool" id="chant" ${S.chants>0?'':'disabled'}>${ICON.chant}Fanchant ×${S.chants}</button></div>
   <div id="hintbox"></div><div id="fb"></div></div>`;
  scr.querySelectorAll('.opts .opt').forEach(b=>b.onclick=()=>answerChoice(b));
- if(q.t==='year'){const set=v=>{cur.year=Math.max(q.min,Math.min(q.max,v));$('#yo').textContent=cur.year;$('#yr').value=cur.year};$('#ym').onclick=()=>set(cur.year-1);$('#yp').onclick=()=>set(cur.year+1);$('#yr').oninput=e=>set(+e.target.value);$('#yok').onclick=answerYear}
+ if(q.t==='year'){const set=v=>{cur.year=Math.max(q.min,Math.min(q.max,v));$('#yo').textContent=cur.year;$('#yr').value=cur.year};$('#ym').onclick=()=>{sfx('tap');set(cur.year-1)};$('#yp').onclick=()=>{sfx('tap');set(cur.year+1)};$('#yr').oninput=e=>set(+e.target.value);$('#yok').onclick=answerYear}
  if(q.t==='order')scr.querySelectorAll('.ord .opt').forEach(b=>b.onclick=()=>orderTap(b));
  $('#light').onclick=useLight;$('#chant').onclick=useChant;
- if(q.t==='audio')setupVideo(q);
+ if(q.t==='audio'){setupVideo(q);$('#timer').classList.add('wait')}else startTimer(cfg.time);
 }
+
+/* ---------- temporizador ---------- */
+let tmr=null,tEnd=0,tTot=0,lastSec=99;
+function startTimer(sec){
+ if(cur.started)return;cur.started=true;stopTimer();tTot=sec;tEnd=Date.now()+sec*1000;lastSec=99;
+ const t=$('#timer');if(t)t.classList.remove('wait');
+ tmr=setInterval(()=>{
+  const left=Math.max(0,(tEnd-Date.now())/1000),bar=$('#tbar'),num=$('#tnum');
+  if(!bar){stopTimer();return}
+  bar.style.transform=`scaleX(${left/tTot})`;const s=Math.ceil(left);num.textContent=s;
+  $('#timer').classList.toggle('low',left<=5);
+  if(left<=5&&s!==lastSec&&s>0){sfx('tick',s===1)}lastSec=s;
+  if(left<=0){stopTimer();timeUp()}
+ },100);
+}
+function stopTimer(){clearInterval(tmr);tmr=null}
+function timeUp(){
+ if(!cur||cur.answered)return;const q=cur.q;
+ if(q.t==='mc'||q.t==='audio')scr.querySelectorAll('.opts .opt').forEach(x=>{x.disabled=true;if(cur.opts[x.dataset.v]===q.o[0])x.classList.add('ok')});
+ if(q.t==='tf')scr.querySelectorAll('.opts .opt').forEach(x=>{x.disabled=true;if((x.dataset.v==='1')===q.a)x.classList.add('ok')});
+ if(q.t==='year'){$('#yo').textContent=q.a;$('#yo').style.color='var(--bad)';const y=$('#yok');if(y)y.remove();$('#yr').disabled=true;$('#ym').disabled=$('#yp').disabled=true}
+ if(q.t==='order')scr.querySelectorAll('.ord .opt').forEach(x=>{x.disabled=true;x.querySelector('.k').textContent=q.g.indexOf(x.dataset.k)+1});
+ finish(false,false,'Se acabó el tiempo. ',true);
+}
+
+/* ---------- ayudas ---------- */
 function useLight(){
  if(cur.answered||cur.usedLight||S.lights<1)return;
- const q=cur.q;cur.usedLight=true;S.lights--;save();
+ const q=cur.q;cur.usedLight=true;S.lights--;save();sfx('light');
  const wrong=[...scr.querySelectorAll('.opts .opt')].filter(b=>cur.opts[b.dataset.v]!==q.o[0]);
  shuffle(wrong).slice(0,2).forEach(b=>{b.classList.add('gone');b.disabled=true});
  $('#light').disabled=true;$('#light').innerHTML=`${ICON.light}Lightstick ×${S.lights}`;
 }
 function useChant(){
  if(cur.answered||cur.usedChant||S.chants<1)return;
- const q=cur.q;cur.usedChant=true;S.chants--;save();
+ const q=cur.q;cur.usedChant=true;S.chants--;save();sfx('chant');
  let h=q.h;
  if(q.t==='year')h=`Está entre ${q.a-2} y ${q.a+2}.`;
  if(q.t==='order')h=`El primero en debutar fue ${G[q.g[0]].n}.`;
  $('#hintbox').innerHTML=`<div class="hint">📣 ${h}</div>`;
  $('#chant').disabled=true;$('#chant').innerHTML=`${ICON.chant}Fanchant ×${S.chants}`;
 }
+
+/* ---------- respuestas ---------- */
 function answerChoice(b){
  if(cur.answered)return;const q=cur.q;
- let ok;
- if(q.t==='tf')ok=(b.dataset.v==='1')===q.a;
- else ok=cur.opts[b.dataset.v]===q.o[0];
+ const ok=q.t==='tf'?(b.dataset.v==='1')===q.a:cur.opts[b.dataset.v]===q.o[0];
  scr.querySelectorAll('.opts .opt').forEach(x=>{x.disabled=true;const right=q.t==='tf'?((x.dataset.v==='1')===q.a):cur.opts[x.dataset.v]===q.o[0];if(right)x.classList.add('ok')});
  if(!ok)b.classList.add('no');
  finish(ok,false);
 }
 function answerYear(){
- if(cur.answered)return;const q=cur.q;const d=Math.abs(cur.year-q.a);
- $('#yo').textContent=q.a;$('#yo').style.color=d<=1?'var(--good)':'var(--bad)';$('#yok').remove();$('#yr').disabled=true;$('#ym').disabled=$('#yp').disabled=true;
- finish(d<=1,d===0,d===0?'':`Dijiste ${cur.year}. `);
+ if(cur.answered)return;const q=cur.q,tol=CFG[S.stage].tol,d=Math.abs(cur.year-q.a);
+ $('#yo').textContent=q.a;$('#yo').style.color=d<=tol?'var(--good)':'var(--bad)';$('#yok').remove();$('#yr').disabled=true;$('#ym').disabled=$('#yp').disabled=true;
+ finish(d<=tol,d===0,d===0?'':`Dijiste ${cur.year}. `);
 }
 function orderTap(b){
- if(cur.answered)return;const k=b.dataset.k;const i=cur.order.indexOf(k);
+ if(cur.answered)return;sfx('tap');const k=b.dataset.k,i=cur.order.indexOf(k);
  if(i>=0)cur.order.splice(i,1);else cur.order.push(k);
  scr.querySelectorAll('.ord .opt').forEach(x=>{const n=cur.order.indexOf(x.dataset.k);x.querySelector('.k').textContent=n>=0?n+1:'·';x.classList.toggle('sel',n>=0)});
  if(cur.order.length===cur.q.g.length){
@@ -389,62 +559,73 @@ function orderTap(b){
  }
 }
 function unlock(g){[].concat(g).forEach(k=>{if(!S.cards.includes(k)){S.cards.push(k);S.stageCards.push(k)}})}
-function finish(ok,exact,pre=''){
- cur.answered=true;const q=cur.q;
+function finish(ok,exact,pre='',timeout=false){
+ cur.answered=true;stopTimer();const q=cur.q;
  $('#light').disabled=$('#chant').disabled=true;
+ const left=Math.max(0,(tEnd-Date.now())/1000);
  let title,gain=0,newCard='';
- if(ok){S.streak++;gain=100+Math.min(S.streak-1,5)*20+(exact?50:0);S.fans+=gain;
-  const before=S.cards.length;unlock(q.g);if(S.cards.length>before)newCard=` · ¡Nueva photocard!`;
+ if(ok){S.streak++;const speed=cur.started?Math.round(left/tTot*50):25;gain=100+Math.min(S.streak-1,5)*20+(exact?50:0)+speed;S.fans+=gain;
+  const before=S.cards.length;unlock(q.g);if(S.cards.length>before)newCard=' · ¡Nueva photocard!';
   title=['¡Correcto!','¡Perfecto!','¡Increíble!','¡Eres una idol!','¡Daebak!'][Math.floor(Math.random()*5)];
- }else{S.streak=0;S.hearts--;title=S.hearts>0?'¡Uy, casi!':'Sin corazones…'}
+  sfx('ok');if(S.streak>=3)sfx('streak',S.streak);if(newCard)setTimeout(()=>sfx('card'),450);
+ }else{S.streak=0;S.hearts--;S.miss++;title=timeout?'¡Tiempo!':S.hearts>0?'¡Uy, casi!':'Sin corazones…';sfx(timeout?'timeup':'bad');if(navigator.vibrate)try{navigator.vibrate(120)}catch(e){}}
  save();hud();
  if(q.t==='audio')revealVideo();
- const last=S.qi>=Q[S.stage].length-1;
- const btn=!ok&&S.hearts<=0?'Repetir la etapa':last?'Terminar la etapa':'Siguiente';
+ const last=S.qi>=S.plan.length-1;
+ const btn=!ok&&S.hearts<=0?'Continuar':last?'Terminar la etapa':'Siguiente';
  $('#fb').innerHTML=`<div class="fb ${ok?'good':'bad'}"><h3>${title}</h3>
   <p class="mute" style="margin:0 0 6px;font-weight:800">${ok?`+${gain} fans${S.streak>1?` · racha ×${S.streak}`:''}${newCard}`:`${pre}Pierdes un corazón.`}</p>
   <p class="fact">${q.f}</p></div><button class="big" id="next">${btn}</button>`;
  if(ok&&newCard)confetti(40);
  $('#next').onclick=()=>{
+  sfx('tap');
   if(!ok&&S.hearts<=0){go('lose');return}
   if(last){go('clear');return}
   S.qi++;save();stopVideo();render();
  };
 }
 function lose(){
+ sfx('lose');
  scr.innerHTML=`<div class="card" style="text-align:center"><p class="ko" style="font-size:30px;margin:0">괜찮아!</p><h2>No pasa nada, hasta las idols ensayan mil veces</h2>
-  <p>Repite la etapa <b>${STAGES[S.stage].full}</b>. Conservas tus fans y tus photocards.</p><button class="big" id="retry">Intentar de nuevo</button></div>`;
- $('#retry').onclick=()=>{S.qi=0;S.hearts=3;S.stageCards=[];go('q')};
+  <p>Repite la etapa <b>${STAGES[S.stage].full}</b> con <b>preguntas nuevas</b>. Conservas tus fans y tus photocards.</p><button class="big" id="retry">Intentar de nuevo</button></div>`;
+ $('#retry').onclick=()=>{sfx('tap');buildPlan(S.stage);go('q')};
 }
 function stageClear(){
- const st=STAGES[S.stage];const got=S.stageCards;
- const isLast=S.stage===STAGES.length-1;
- scr.innerHTML=`<div class="card" style="text-align:center"><p class="ko" style="font-size:30px;margin:0">축하해!</p>
-  <h2>¡Etapa ${st.full} superada!</h2>
-  <p>Tienes <b>${S.fans.toLocaleString('es')} fans</b>.${isLast?'':' Ganas <b>+1 lightstick</b> y <b>+1 fanchant</b>.'}</p>
+ const st=STAGES[S.stage],got=S.stageCards,isLast=S.stage===STAGES.length-1,perfect=S.miss===0;
+ if(!S.clearedAt||S.clearedAt!==S.stage+'-'+S.plan.map(x=>x.v||x.i).join()){ // premio una sola vez
+  S.clearedAt=S.stage+'-'+S.plan.map(x=>x.v||x.i).join();
+  if(perfect){S.perfects++;S.fans+=500}
+  if(!isLast){S.chants++;if(perfect)S.lights++}
+  save();hud();
+ }
+ scr.innerHTML=`<div class="card" style="text-align:center"><p class="ko" style="font-size:30px;margin:0">${perfect?'완벽해!':'축하해!'}</p>
+  <h2>${perfect?'¡Etapa perfecta!':`¡Etapa ${st.full} superada!`}</h2>
+  ${perfect?'<p class="perfect">Sin un solo error · +500 fans</p>':''}
+  <p>Tienes <b>${S.fans.toLocaleString('es')} fans</b>.${isLast?'':perfect?' Ganas <b>+1 lightstick</b> y <b>+1 fanchant</b>.':' Ganas <b>+1 fanchant</b>. (Una etapa perfecta también da un lightstick.)'}</p>
   ${got.length?`<p class="mute" style="font-weight:800">Photocards nuevas</p><div class="cards few">${got.map(k=>pcard(k,true)).join('')}</div>`:''}
   <button class="big" id="cont">${isLast?'Ir a la ceremonia':'Continuar'}</button></div>`;
- confetti(90);
+ sfx(perfect?'perfect':'clear');confetti(perfect?180:90);
  $('#cont').onclick=()=>{
+  sfx('tap');
   if(isLast){S.done=true;go('final');return}
-  S.lights++;S.chants++;
   if(SECRET[S.stage]&&!S.secret[S.stage]){S.sq=0;go('secret');return}
-  S.stage++;S.qi=0;go('stage');
+  S.stage++;S.plan=null;S.qi=0;go('stage');
  };
 }
 function secretQ(){
- const sec=SECRET[S.stage];const q=sec.qs[S.sq];const opts=shuffle(q.o);
+ const sec=SECRET[S.stage],q=sec.qs[S.sq],opts=shuffle(q.o);
+ if(S.sq===0)sfx('secret');
  scr.innerHTML=`<div class="card" style="border-color:rgba(255,95,174,.6)">
   <div class="kicker"><span class="tag" style="color:var(--pink)">💌 ${sec.title}</span><span>${S.sq+1}/${sec.qs.length}</span></div>
   ${S.sq===0?`<p class="mute">${sec.intro}</p>`:''}
   <h2>${q.q}</h2><div class="opts">${opts.map(o=>`<button class="opt"><span>${o}</span></button>`).join('')}</div><div id="fb"></div></div>`;
  scr.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
   const ok=b.textContent===q.o[0];
-  if(!ok){b.classList.add('no');b.disabled=true;$('#fb').innerHTML=`<div class="fb bad"><h3>${NOPE[Math.floor(Math.random()*NOPE.length)]}</h3></div>`;return}
-  scr.querySelectorAll('.opt').forEach(x=>x.disabled=true);b.classList.add('ok');S.fans+=300;save();hud();confetti(60);
+  if(!ok){sfx('nope');b.classList.add('no');b.disabled=true;$('#fb').innerHTML=`<div class="fb bad"><h3>${NOPE[Math.floor(Math.random()*NOPE.length)]}</h3></div>`;return}
+  scr.querySelectorAll('.opt').forEach(x=>x.disabled=true);b.classList.add('ok');S.fans+=300;save();hud();sfx('secret');confetti(60);
   const last=S.sq>=sec.qs.length-1;
   $('#fb').innerHTML=`<div class="fb good"><h3>${q.ok}</h3><p class="mute" style="margin:0;font-weight:800">+300 fans de bonus</p></div><button class="big" id="next">${last?'Volver a la carrera':'Siguiente'}</button>`;
-  $('#next').onclick=()=>{if(last){S.secret[S.stage]=true;S.stage++;S.qi=0;go('stage')}else{S.sq++;save();render()}};
+  $('#next').onclick=()=>{sfx('tap');if(last){S.secret[S.stage]=true;S.stage++;S.plan=null;S.qi=0;go('stage')}else{S.sq++;save();render()}};
  });
 }
 function final(){
@@ -457,50 +638,51 @@ function final(){
    <path d="M100 52l7 14 15 2-11 10 3 15-14-7-14 7 3-15-11-10 15-2z" fill="#fff" opacity=".9"/></svg>
   <p class="ko" style="font-size:22px;margin:0">올해의 아티스트</p>
   <h1>¡Rain gana el Daesang!</h1>
-  <p>Artista del año con <b>${S.fans.toLocaleString('es')} fans</b> y <b>${S.cards.length-1} de ${ORDER.length}</b> photocards de K-pop.</p>
+  <p>Artista del año con <b>${S.fans.toLocaleString('es')} fans</b>, <b>${S.perfects} de 6</b> etapas perfectas y <b>${S.cards.filter(k=>k!=='us').length} de ${ORDER.length}</b> photocards.</p>
   <p class="mute">Desbloqueaste la photocard más especial de todas:</p>
   <div class="cards few">${pcard('us',true)}</div>
  </div>
  <div class="letter"><p class="ko" style="color:#e0388d;font-size:22px;margin:0 0 8px">사랑해, Rain</p><p>${LETTER}</p><p class="sign">Tu amorcito</p></div>
  <div class="photos"><figure><img src="p2.jpg" alt="Rain">Mi estrella</figure><figure><img src="p1.jpg" alt="Rain y su amorcito">Nuestro debut</figure></div>
  <button class="big" id="alb" style="margin-top:22px">Ver mi álbum de photocards</button>
- <button class="big ghost" id="again">Jugar otra vez</button>
+ <button class="big ghost" id="again">Jugar otra vez (preguntas nuevas)</button>
  <button class="big ghost" id="wipe">Empezar desde cero (borra todo)</button>`;
- confetti(220);
- $('#alb').onclick=openAlbum;
- $('#again').onclick=()=>{const c=S.cards;S=fresh();S.cards=c;save();render()};
+ if(!S.celebrated){S.celebrated=true;save();sfx('daesang');confetti(220)}else confetti(80);
+ $('#alb').onclick=()=>{sfx('card');openAlbum()};
+ $('#again').onclick=()=>{sfx('tap');const c=S.cards;S=fresh();S.cards=c;save();render()};
  $('#wipe').onclick=()=>{const w=$('#wipe');if(w.dataset.sure){S=fresh();save();render()}else{w.dataset.sure=1;w.textContent='¿Seguro? Toca otra vez para borrar todo'}};
 }
 
-/* ---------- photocards ---------- */
+/* =================== PHOTOCARDS =================== */
 function pcard(k,isNew){
  if(k==='us')return `<div class="pc photo ${isNew?'new':''}" style="border-color:#ffd166"><img src="p1.jpg" alt=""><div class="nm">Rain ♥ Tu amorcito</div><div class="yr">Debut: 22 de junio</div></div>`;
  const g=G[k];
  return `<button class="pc ${isNew?'new':''}" data-k="${k}" style="background:linear-gradient(160deg,${g.c[0]},${g.c[1]})">${ICON.star}<div class="nm">${g.n}</div><div class="yr">Debut ${g.y}</div></button>`;
 }
 function openAlbum(){
- const o=$('#album');const has=k=>S.cards.includes(k);
+ const o=$('#album'),has=k=>S.cards.includes(k);
  o.innerHTML=`<div class="inner"><div class="ohead"><h2 style="margin:0">Mi álbum <span class="mute" style="font-size:16px">${S.cards.filter(k=>k!=='us').length}/${ORDER.length}</span></h2><button class="x" id="cx" aria-label="Cerrar">✕</button></div>
   <p class="mute">Toca una photocard para ver su dato curioso.</p>
   <div class="cards">${ORDER.map(k=>has(k)?pcard(k):`<div class="pc lock"><div class="nm">?</div></div>`).join('')}${has('us')?pcard('us'):'<div class="pc lock" style="border-color:rgba(255,209,102,.5)"><div class="nm">♥</div></div>'}</div>
   <div id="det"></div></div>`;
  o.hidden=false;document.body.style.overflow='hidden';
- $('#cx').onclick=()=>{o.hidden=true;document.body.style.overflow=''};
- o.querySelectorAll('button.pc').forEach(b=>b.onclick=()=>{const g=G[b.dataset.k];$('#det').innerHTML=`<div class="detail"><b style="font-family:Fredoka;font-size:19px">${g.n}</b> · debut ${g.y} · ${g.f}<br>${g.d}</div>`;$('#det').scrollIntoView({behavior:'smooth',block:'nearest'})});
+ $('#cx').onclick=()=>{sfx('tap');o.hidden=true;document.body.style.overflow=''};
+ o.querySelectorAll('button.pc').forEach(b=>b.onclick=()=>{sfx('card');const g=G[b.dataset.k];$('#det').innerHTML=`<div class="detail"><b style="font-family:Fredoka;font-size:19px">${g.n}</b> · debut ${g.y} · ${g.f}<br>${g.d}</div>`;$('#det').scrollIntoView({behavior:'smooth',block:'nearest'})});
 }
 
-/* ---------- YouTube ---------- */
-let player=null,stopT=null,clipLen=12,ytReady=false,ytWait=[];
+/* =================== YOUTUBE =================== */
+let player=null,stopT=null,clipLen=12,ytReady=false,ytFail=false;const ytWait=[];
 window.onYouTubeIframeAPIReady=()=>{ytReady=true;ytWait.splice(0).forEach(f=>f())};
 (function(){const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>{ytFail=true};document.head.appendChild(s)})();
-let ytFail=false;
 function setupVideo(q){
- clipLen=12;
+ clipLen=CFG[S.stage].clip;
  const make=()=>{
   if(!$('#yt'))return;
   player=new YT.Player('yt',{videoId:q.v,playerVars:{start:q.s,controls:0,playsinline:1,rel:0,modestbranding:1,disablekb:1,fs:0,iv_load_policy:3},
    events:{onStateChange:e=>{
-    if(e.data===YT.PlayerState.PLAYING&&cur&&!cur.answered){clearTimeout(stopT);const rem=Math.max(1,q.s+clipLen-player.getCurrentTime());stopT=setTimeout(()=>{try{player.pauseVideo()}catch(x){}},rem*1000)}
+    if(e.data===YT.PlayerState.PLAYING&&cur&&!cur.answered){
+     startTimer(CFG[S.stage].time+clipLen);
+     clearTimeout(stopT);const rem=Math.max(1,q.s+clipLen-player.getCurrentTime());stopT=setTimeout(()=>{try{player.pauseVideo()}catch(x){}},rem*1000)}
    },onError:()=>videoFallback(q)}});
  };
  if(ytFail){videoFallback(q);return}
@@ -511,17 +693,18 @@ function setupVideo(q){
 }
 function videoFallback(q){
  const v=$('#vid');if(!v)return;
- v.outerHTML=`<div class="hint">No se pudo cargar la música 😢. Pista de emojis:<div class="emoji">${q.h.split(' ')[0]}</div></div>`;
+ v.outerHTML=`<div class="hint">No se pudo cargar la música 😢. Responde con esta pista: <b>${q.h}</b></div>`;
  const vb=scr.querySelector('.vbtns');if(vb)vb.remove();
+ if(cur&&!cur.answered)startTimer(CFG[S.stage].time);
 }
 function revealVideo(){
  clearTimeout(stopT);const v=$('#vid');if(v)v.classList.remove('hide');
- try{if(player&&player.getPlayerState&&player.getPlayerState()!==YT.PlayerState.PLAYING){player.playVideo()}}catch(e){}
+ try{if(player&&player.getPlayerState&&player.getPlayerState()!==YT.PlayerState.PLAYING)player.playVideo()}catch(e){}
  const vb=scr.querySelector('.vbtns');if(vb)vb.innerHTML='<p class="mute" style="margin:6px 0 0;font-size:14px;font-weight:700">🎬 ¡Disfruta el MV!</p>';
 }
 function stopVideo(){clearTimeout(stopT);if(player&&player.destroy){try{player.destroy()}catch(e){}}player=null}
 
-/* ---------- confeti ---------- */
+/* =================== CONFETI =================== */
 const cv=$('#confetti'),cx=cv.getContext('2d');let parts=[],raf=0;
 function confetti(n){
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
@@ -538,9 +721,11 @@ function tick(){
  parts=parts.filter(p=>p.y<cv.height+30);
  raf=parts.length?requestAnimationFrame(tick):0;if(!raf)cx.clearRect(0,0,cv.width,cv.height);
 }
-
+/* el navegador exige un toque antes de sonar: lo desbloqueamos en el primer toque */
+document.addEventListener('pointerdown',()=>ac(),{once:true});
 render();
 }
+
 </script>
 </body>
 </html>
