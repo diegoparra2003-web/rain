@@ -34,7 +34,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .spot{position:absolute;top:-10%;width:40%;height:120%;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.12),transparent 75%);filter:blur(4px)}
 .spot.l{left:-4%;transform:rotate(14deg)}.spot.r{right:-4%;transform:rotate(-14deg)}
 .who{position:absolute;bottom:4%;width:31%;max-width:180px;pointer-events:none}
-.who.rv{left:3%}.who.rn{right:4%}
+.who.rv{left:3%}.who.rn{right:2%;width:36%;max-width:210px}
 .who .bob{animation:bob var(--beat) ease-in-out infinite}
 @keyframes bob{50%{transform:translateY(3px)}}
 .who svg{display:block;width:100%;height:auto;overflow:visible;filter:drop-shadow(0 8px 10px rgba(0,0,0,.45))}
@@ -61,6 +61,15 @@ button{font:inherit;color:inherit;cursor:pointer}
 .ch-diego .glow{filter:drop-shadow(0 0 6px #ff5fae)}
 .ch-nova{animation:holo 2.4s infinite}.ch-nova .whole{filter:drop-shadow(0 0 6px #58e6ff)}
 @keyframes holo{0%,100%{opacity:.95}48%{opacity:.95}50%{opacity:.6}52%{opacity:.95}}
+/* personajes en imagen */
+.ch[overflow=hidden]{overflow:hidden;border-radius:50%}
+.ch .spr image{display:none}.ch .spr .i-idle{display:inline}
+.ch.pL .spr .i-idle,.ch.pD .spr .i-idle,.ch.pU .spr .i-idle,.ch.pR .spr .i-idle,.ch.miss .spr .i-idle{display:none}
+.ch.pL .spr .i-L,.ch.pD .spr .i-D,.ch.pU .spr .i-U,.ch.pR .spr .i-R{display:inline}
+.ch.miss .spr image{display:none}.ch.miss .spr .i-miss{display:inline}
+.ch .whole.spr{transform:none!important;transform-origin:50% 100%}
+.ch.sing .whole.spr{animation:hit .16s ease-out}
+@keyframes hit{0%{transform:scale(1.07,.94)}100%{transform:none}}
 /* ---------- barra de vida ---------- */
 #hp{position:relative;flex:0 0 auto;height:34px;display:flex;align-items:center;padding:0 12px;background:#0f0820}
 #hp .bar{position:relative;flex:1;height:14px;border-radius:10px;overflow:hidden;background:var(--rv,#ff5a4e);border:2px solid rgba(255,255,255,.7)}
@@ -151,7 +160,7 @@ textarea{width:100%;min-height:90px;border-radius:12px;background:#0f0820;color:
  #hp{grid-column:2;grid-row:1;padding-right:max(12px,env(safe-area-inset-right,0px))}
  #lanes{grid-column:2;grid-row:2;margin-right:env(safe-area-inset-right,0px)}
  .led{left:calc(8% + env(safe-area-inset-left,0px));right:8%;max-height:58%}
- .who{width:23%}.fan{width:19%;bottom:-18%}
+ .who{width:23%}.who.rn{width:27%}.fan{width:19%;bottom:-18%}
  #ui.calp{top:0;left:auto;width:42%}
  #ui.clear .card,.dlg{left:auto;right:12px;width:min(42%,380px)}
  .rot{display:none}
