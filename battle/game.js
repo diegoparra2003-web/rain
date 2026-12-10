@@ -18,7 +18,7 @@ try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)SV=Object.assign(
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(SV))}catch(e){}};
 let CALS={};try{CALS=JSON.parse(localStorage.getItem(CKEY)||'{}')||{}}catch(e){}
 const saveCal=()=>{try{localStorage.setItem(CKEY,JSON.stringify(CALS))}catch(e){}};
-const songOf=k=>{const s=SONGS[k],c=CALS[k];return Object.assign({},s,c?{b0:c.b0,bpm:c.bpm||s.bpm}:{})};
+const songOf=k=>{const s=SONGS[k],c=CALS[k];return Object.assign({},s,c?{b0:c.b0,bpm:c.bpm||s.bpm}:{},c&&c.v?{v:c.v}:{})};
 const isCal=k=>!!(CALS[k]||SONGS[k].cal);
 const ALLR=RIVALS.concat([SPECIAL]);
 const rivalOfSong=k=>ALLR.find(r=>r.songs.includes(k)||(r.extra||[]).includes(k))||RIVALS[0];
@@ -79,7 +79,7 @@ function loadVideo(v,startAt,onState,onFail){
  killPlayer();
  if(MOCK||ytFail){onFail&&onFail();return}
  const make=()=>{player=new YT.Player('yt',{videoId:v,playerVars:{start:Math.max(0,Math.floor(startAt)),controls:0,playsinline:1,rel:0,modestbranding:1,disablekb:1,fs:0,iv_load_policy:3},
-  events:{onStateChange:e=>onState&&onState(e.data),onError:()=>onFail&&onFail()}})};
+  events:{onStateChange:e=>onState&&onState(e.data),onError:e=>onFail&&onFail(e&&e.data)}})};
  if(ytReady)make();else ytWait.push(make);
  setTimeout(()=>{if(!ytReady&&onFail)onFail()},9000);
 }
@@ -117,7 +117,7 @@ function playSong(key,mode,diff){
   <p class="mute" id="kickMsg" style="margin:0 0 4px">${MOCK?'Modo de prueba sin video.':'Cuando estés lista, dale a empezar.'}</p>
   <button class="big" id="kick">▶ ¡Empezar!</button>
   <button class="big ghost" id="leave">Salir</button></div>`);
- $('#kick').onclick=()=>{sfx('tap');if(MOCK||clk.mock||ytFail){startMock();return}try{player.unMute();player.playVideo()}catch(e){}
+ $('#kick').onclick=()=>{sfx('tap');if(MOCK||clk.mock||ytFail||(G&&G.vfail)){startMock();return}try{player.unMute();player.playVideo()}catch(e){}
   clearTimeout(G.kickT);const g=G;G.kickT=setTimeout(()=>{if(G===g&&G.state==='wait'){$('.led').classList.remove('shield');$('#tapHint').hidden=false;$('#kickMsg').innerHTML='Si no suena, toca el <b>video de arriba</b>.'}},3500)};
  $('#leave').onclick=()=>{sfx('tap');exitSong()};
  $('#tapHint').hidden=true;$('.led').classList.add('shield');
@@ -129,8 +129,9 @@ function playSong(key,mode,diff){
    else if(G.state==='paused'){G.state='play';hideUI()}
   }
   if(st===2&&G.state==='play'){G.state='paused';showPause()}
- },()=>{if(G&&G.state==='wait'){$('#tapHint').hidden=true;$('#kick').textContent='Jugar con metrónomo (sin video)';ytFail=true}});
+ },code=>{if(G&&G.state==='wait'){G.vfail=true;$('#tapHint').hidden=true;$('#kick').textContent='Jugar con metrónomo (sin video)';if(!MOCK)$('#kickMsg').textContent=vErr(code)}});
 }
+const vErr=c=>c===101||c===150||c===152?`YouTube no deja reproducir este video dentro del juego (error ${c}).`:c===100?'Este video ya no existe en YouTube (error 100).':c?`El video no cargó (error ${c}).`:'No se pudo conectar con YouTube.';
 function startMock(){killPlayer();mockPlay(G.startAt);G.mockClicks=true;G.state='play';$('#tapHint').hidden=true;hideUI()}
 function exitSong(){if(G)clearTimeout(G.kickT);$('.led').classList.remove('shield');killPlayer();G=null;hpDraw();$('#pause').hidden=true;$('#tapHint').hidden=true;['rn','rv','dg'].forEach(s=>pose(s,''));title()}
 
@@ -402,7 +403,7 @@ function gallery(tab){
 /* ---------------- calibración (?calibrar) ---------------- */
 let CAL=null;
 const mmss=t=>`${Math.floor(t/60)}:${(t%60).toFixed(3).padStart(6,'0')}`;
-function calCode(){return 'RB1|'+Object.keys(CALS).filter(k=>SONGS[k]).map(k=>`${k}=${CALS[k].b0.toFixed(3)}${CALS[k].bpm&&CALS[k].bpm!==SONGS[k].bpm?'@'+CALS[k].bpm:''}`).join('|')}
+function calCode(){return 'RB1|'+Object.keys(CALS).filter(k=>SONGS[k]).map(k=>`${k}=${CALS[k].b0.toFixed(3)}${CALS[k].bpm&&CALS[k].bpm!==SONGS[k].bpm?'@'+CALS[k].bpm:''}${CALS[k].v?'#'+CALS[k].v:''}`).join('|')}
 function calList(){
  if(CAL)clearTimeout(CAL.kickT);killPlayer();CAL=null;$('#stage').classList.remove('caling');$('.led').classList.remove('shield');
  ui('',`<div class="card"><h2>Calibrar canciones</h2>
@@ -413,14 +414,14 @@ function calList(){
   <button class="big ghost" id="back">Volver</button></div>`);
  U.querySelectorAll('.songs button').forEach(b=>b.onclick=()=>{sfx('tap');calSong(b.dataset.k)});
  $('#copy').onclick=async()=>{const t=$('#code');try{await navigator.clipboard.writeText(t.value);$('#copy').textContent='¡Copiado!'}catch(e){t.removeAttribute('readonly');t.select();document.execCommand&&document.execCommand('copy');$('#copy').textContent='Seleccionado: cópialo'}};
- $('#imp').onclick=()=>{const v=prompt('Pega el código RB1|…');if(!v)return;v.trim().split('|').slice(1).forEach(p=>{const m=p.match(/^(\w+)=([\d.]+)(?:@([\d.]+))?$/);if(m&&SONGS[m[1]])CALS[m[1]]={b0:+m[2],bpm:m[3]?+m[3]:SONGS[m[1]].bpm}});saveCal();calList()};
+ $('#imp').onclick=()=>{const v=prompt('Pega el código RB1|…');if(!v)return;v.trim().split('|').slice(1).forEach(p=>{const m=p.match(/^(\w+)=([\d.]+)(?:@([\d.]+))?(?:#([\w-]{11}))?$/);if(m&&SONGS[m[1]])CALS[m[1]]=Object.assign({b0:+m[2],bpm:m[3]?+m[3]:SONGS[m[1]].bpm},m[4]?{v:m[4]}:{})});saveCal();calList()};
  $('#back').onclick=()=>{sfx('tap');title()};
 }
 function calSong(k){
- const s=songOf(k);CAL={k,b0:s.b0,bpm:s.bpm,taps:[],clicks:true,lastK:null,started:false};
+ const s=songOf(k);CAL={k,b0:s.b0,bpm:s.bpm,v:s.v,taps:[],clicks:true,lastK:null,started:false};
  setStage(rivalOfSong(k).id);$('#stage').classList.add('caling');$('#tapHint').hidden=true;$('.led').classList.remove('lock');$('.led').classList.add('shield');
  const from=()=>Math.max(0,CAL.b0-8);
- loadVideo(s.v,from(),st=>{if(st===1){$('#tapHint').hidden=true;$('.led').classList.remove('shield');clearTimeout(CAL&&CAL.kickT);if(!CAL.started){CAL.started=true;try{const vt=player.getCurrentTime();if(Math.abs(vt-from())>3)player.seekTo(from(),true)}catch(e){}}}},()=>{$('#tapHint').hidden=true;mockPlay(from())});
+ loadVideo(s.v,from(),st=>{if(st===1){$('#tapHint').hidden=true;$('.led').classList.remove('shield');clearTimeout(CAL&&CAL.kickT);if(!CAL.started){CAL.started=true;try{const vt=player.getCurrentTime();if(Math.abs(vt-from())>3)player.seekTo(from(),true)}catch(e){}}}},code=>{$('#tapHint').hidden=true;mockPlay(from());const m=$('#calmsg');if(m&&!MOCK)m.innerHTML=vErr(code)+' Prueba <b>Cambiar video</b> con otro link.'});
  calUI();
 }
 function calUI(){
@@ -441,6 +442,7 @@ function calUI(){
   <p style="margin:10px 0 4px"><b>Si el clic se va desfasando con el tiempo:</b></p>
   <div class="row"><button data-bpm="-0.1">BPM −0,1</button><button data-bpm="0.1">BPM +0,1</button></div>
   <div class="row" style="margin-top:10px"><button id="again">↺ Escuchar desde 8 s antes</button><button id="clk">${CAL.clicks?'Clic: encendido':'Clic: apagado'}</button></div>
+  <div class="row" style="margin-top:10px"><button id="vid">🎬 Cambiar video</button>${SV&&CALS[CAL.k]&&CALS[CAL.k].v?'<button id="vid0">Video original</button>':''}</div>
   <button class="big" id="save">Guardar esta canción</button>
   <button class="big ghost" id="test">Guardar y probar jugando</button>
   <button class="big ghost" id="back">Volver a la lista</button></div>`;
@@ -453,7 +455,11 @@ function calUI(){
   if(n>=8){const ang=CAL.taps.map(x=>2*Math.PI*(((x-CAL.b0)/P)%1));const sx=ang.reduce((a,b)=>a+Math.sin(b),0),cx2=ang.reduce((a,b)=>a+Math.cos(b),0);let f=Math.atan2(sx,cx2)/(2*Math.PI);if(f>.5)f-=1;if(f<-.5)f+=1;CAL.b0+=f*P;CAL.taps=[];refresh()}};
  $('#again').onclick=()=>{sfx('tap');const t=Math.max(0,CAL.b0-8);if(clk.mock)mockPlay(t);else try{player.seekTo(t,true);player.playVideo()}catch(e){}CAL.lastK=null};
  $('#clk').onclick=()=>{CAL.clicks=!CAL.clicks;$('#clk').textContent=CAL.clicks?'Clic: encendido':'Clic: apagado'};
- const store=()=>{CALS[CAL.k]={b0:Math.round(CAL.b0*1000)/1000,bpm:CAL.bpm};saveCal()};
+ const store=()=>{CALS[CAL.k]=Object.assign({b0:Math.round(CAL.b0*1000)/1000,bpm:CAL.bpm},CAL.v!==SONGS[CAL.k].v?{v:CAL.v}:{});saveCal()};
+ $('#vid').onclick=()=>{const t=prompt('Pega el link de YouTube del video para esta canción (busca uno que se pueda ver fuera de YouTube, por ejemplo una versión "lyric" o "audio").');if(!t)return;
+  const m=t.trim().match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})/)||t.trim().match(/^([\w-]{11})$/);if(!m){alert('No reconocí ese link de YouTube.');return}
+  CAL.v=m[1];store();const k=CAL.k;calSong(k);const n=$('#calmsg');if(n)n.innerHTML='Video cambiado ✓ Ahora ajusta el ritmo y guarda: este video empieza en otro segundo.'};
+ if($('#vid0'))$('#vid0').onclick=()=>{CAL.v=SONGS[CAL.k].v;store();calSong(CAL.k)};
  $('#save').onclick=()=>{store();sfx('win');$('#save').textContent='Guardada ✓'};
  $('#calplay').onclick=()=>{sfx('tap');if(clk.mock){mockResume();return}try{player.unMute();player.playVideo()}catch(e){}
   const c=CAL;clearTimeout(c.kickT);c.kickT=setTimeout(()=>{if(CAL===c&&!c.started){$('.led').classList.remove('shield');$('#tapHint').hidden=false;$('#calmsg').innerHTML='Si no suena, toca el <b>video de arriba</b>.'}},3500)};
