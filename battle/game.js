@@ -248,6 +248,7 @@ function title(){
   <p class="rot">📱↔️ Tip: gira el celular, se juega mejor en horizontal.</p>
   <button class="big" id="story">Modo historia</button>
   <button class="big ghost" id="free" ${SV.beaten.length||CALMODE?'':'disabled'}>Juego libre${SV.beaten.length||CALMODE?'':' · gana al primer rival'}</button>
+  <button class="big ghost" id="gal">Galería</button>
   <button class="big ghost" id="sets">Ajustes</button>
   ${nCal<total?`<p class="note" style="margin-top:12px">${nCal} de ${total} canciones sincronizadas. Las demás pueden sonar un poco desfasadas.</p>`:''}
   ${CALMODE?'<button class="big ghost" id="cal">Calibrar canciones</button>':''}
@@ -255,6 +256,7 @@ function title(){
  $('#story').onclick=()=>{sfx('tap');story()};
  $('#free').onclick=()=>{sfx('tap');free()};
  $('#sets').onclick=()=>{sfx('tap');settings()};
+ $('#gal').onclick=()=>{sfx('tap');gallery()};
  if(CALMODE)$('#cal').onclick=()=>{sfx('tap');calList()};
 }
 function diffSeg(){return `<div class="seg" id="diff">${DIFFS.map(([k,n])=>`<button data-d="${k}" class="${SV.diff===k?'on':''}">${n}</button>`).join('')}</div>`}
@@ -334,13 +336,44 @@ function settings(){
   <p style="margin:12px 0 0"><b>Velocidad de las flechas:</b> <span id="spv">${SV.speed.toFixed(1)}×</span></p><input type="range" id="sp" min="0.7" max="2" step="0.1" value="${SV.speed}">
   <p style="margin:12px 0 0"><b>Ajuste de ritmo:</b> <span id="ofv">${SV.off} ms</span></p><input type="range" id="of" min="-300" max="300" step="5" value="${SV.off}">
   <p class="note">Si sientes que las flechas llegan antes que la música, súbelo; si llegan después, bájalo. Con audífonos Bluetooth suele necesitar entre 150 y 250 ms. Al terminar cada canción el juego te sugiere el ajuste.</p>
-  <button class="big ghost" id="wipe">Borrar mi progreso</button>
+  <p style="margin:16px 0 0"><b>Empezar de cero</b></p>
+  <p class="note" style="margin:0">Borra los rivales vencidos, las mejores puntuaciones y la historia vista. Se mantienen la velocidad y el ajuste de ritmo.</p>
+  <button class="big ghost" id="wipe">Reiniciar el juego</button>
   <button class="big" id="back">Listo</button></div>`);
  bindDiff();
  $('#sp').oninput=e=>{SV.speed=+e.target.value;$('#spv').textContent=SV.speed.toFixed(1)+'×';save()};
  $('#of').oninput=e=>{SV.off=+e.target.value;$('#ofv').textContent=SV.off+' ms';save()};
- $('#wipe').onclick=()=>{const w=$('#wipe');if(w.dataset.sure){const o=SV.off,s=SV.speed;SV=Object.assign({},DEF,{off:o,speed:s});save();title()}else{w.dataset.sure=1;w.textContent='¿Segura? Toca otra vez para borrar'}};
+ $('#wipe').onclick=()=>{const w=$('#wipe');if(w.dataset.sure){const o=SV.off,s=SV.speed;SV=Object.assign({},DEF,{off:o,speed:s});save();title()}else{w.dataset.sure=1;w.textContent='¿Seguro? Toca otra vez para reiniciar'}};
  $('#back').onclick=()=>{sfx('tap');title()};
+}
+
+/* ---------------- galería ---------------- */
+const BIO={rain:'La protagonista. Canta, baila y va por el Daesang, rival por rival.',
+ diego:'Su fan número uno. Siempre en primera fila con el lightstick, gritando su nombre.',
+ kang:'Estricto, con gafas oscuras y silbato. Si no le aguantas el ritmo, a repetir.',
+ mimi:'Tierna por fuera, competitiva por dentro. Te guiña el ojo antes de intentar ganarte.',
+ max:'Exigente y dramático: todo tiene que salir perfecto para la transmisión.',
+ nova:'Holográfica, brillante y sin margen de error. La rival final.'};
+const SCN=[{bg:'icesi',name:'Campus Icesi',txt:'Donde empieza el entrenamiento, bajo el samán.'},
+ {bg:'yumbo',name:'Plaza de Yumbo',txt:'Frente a la iglesia, junto al letrero de YO ♥ YUMBO.'},
+ {bg:'mall',name:'Mallplaza',txt:'Un show en vivo en la plazoleta del centro comercial.'},
+ {bg:'taller',name:'Taller Automotriz Chori',txt:'La batalla final, junto al carro amarillo en el poste.'}];
+const PL=['','pL sing','pD sing','pU sing','pR sing'];
+function gallery(tab){
+ tab=tab||'ch';const open=i=>CALMODE||unlocked(i);
+ const chars=[{id:'rain',name:'Rain',role:'Protagonista',ok:true,poses:PL.concat('miss')},{id:'diego',name:'Diego',role:'Fan número uno',ok:true,poses:['','cheer','sad']}]
+  .concat(RIVALS.map((r,i)=>({id:r.id,name:r.name,role:r.role,ok:open(i),poses:PL})));
+ const body=tab==='ch'?`<div class="gal">${chars.map((c,k)=>c.ok?`<button class="gch" data-k="${k}"><div class="gfig">${RB_CHARS.svg(c.id)}</div><b>${esc(c.name)}</b><small>${esc(c.role)}</small><p>${esc(BIO[c.id])}</p><span class="note">Toca para ver sus poses</span></button>`
+   :`<div class="gch lock"><div class="gfig q">?</div><b>???</b><small>Sigue avanzando en el modo historia para conocerlo.</small></div>`).join('')}</div>`
+  :`<div class="gal sc">${SCN.map((c,i)=>open(i)?`<div class="gsc"><div class="gimg" style="background-image:url(img/bg-${c.bg}.png)"></div><b>${esc(c.name)}</b><small>${esc(RIVALS[i].name)} · ${esc(c.txt)}</small></div>`
+   :`<div class="gsc lock"><div class="gimg q">?</div><b>???</b><small>Gana al rival anterior para desbloquear este escenario.</small></div>`).join('')}</div>`;
+ ui('',`<div class="card"><h2>Galería</h2>
+  <div class="seg" style="grid-template-columns:1fr 1fr"><button id="tch" class="${tab==='ch'?'on':''}">Personajes</button><button id="tsc" class="${tab==='sc'?'on':''}">Escenarios</button></div>
+  ${body}<button class="big" id="back">Volver</button></div>`);
+ $('#tch').onclick=()=>{sfx('tap');gallery('ch')};$('#tsc').onclick=()=>{sfx('tap');gallery('sc')};
+ $('#back').onclick=()=>{sfx('tap');title()};
+ U.querySelectorAll('.gch[data-k]').forEach(b=>{let n=0;b.onclick=()=>{const c=chars[+b.dataset.k];n=(n+1)%c.poses.length;const svg=b.querySelector('svg');
+  svg.setAttribute('class',('ch ch-'+c.id+' '+c.poses[n]).trim());sfx('tap')}});
 }
 
 /* ---------------- calibración (?calibrar) ---------------- */
