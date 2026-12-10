@@ -49,7 +49,7 @@ function pose(slot,cls,ms){
  if(cls)cls.split(' ').forEach(c=>el.classList.add(c));
  clearTimeout(timers[slot]);if(ms)timers[slot]=setTimeout(()=>el.classList.remove('pL','pD','pU','pR','sing','miss','cheer','sad'),ms);
 }
-const BGS={kang:'icesi',mimi:'yumbo',max:'mall',nova:'taller',diego:'arena'};
+const BGS={kang:'icesi',mimi:'yumbo',max:'mall',nova:'taller',diego:'zoo'};
 function setStage(rivalId){
  const bg=BGS[rivalId];$('#stage').classList.toggle('has-bg',!!bg);$('#bg').style.backgroundImage=bg?`url(img/bg-${bg}.png)`:'';
  setChar('rn','rain');if(rivalId==='diego')$('#dg').innerHTML='';else setChar('dg','diego');setChar('rv',rivalId);
@@ -380,7 +380,7 @@ const SCN=[{bg:'icesi',name:'Campus Icesi',txt:'Donde empieza el entrenamiento, 
  {bg:'yumbo',name:'Plaza de Yumbo',txt:'Frente a la iglesia, junto al letrero de YO ♥ YUMBO.'},
  {bg:'mall',name:'Mallplaza',txt:'Un show en vivo en la plazoleta del centro comercial.'},
  {bg:'taller',name:'Taller Automotriz Chori',txt:'La batalla final, junto al carro amarillo en el poste.'},
- {bg:'arena',name:'Gran Escenario Daesang',txt:'El escenario especial: miles de lightsticks y un reto sorpresa.'}];
+ {bg:'zoo',name:'Zoológico de Cali',txt:'El escenario especial: banderas azules, selva y animalitos mirando el reto sorpresa.'}];
 const PL=['','pL sing','pD sing','pU sing','pR sing'];
 function gallery(tab){
  tab=tab||'ch';const open=i=>i>=RIVALS.length?spOpen():CALMODE||unlocked(i);
