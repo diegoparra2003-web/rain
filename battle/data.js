@@ -11,10 +11,10 @@ const SONGS={
  fantasticbaby:{t:'Fantastic Baby',a:'BIGBANG',v:'AAbokV76tkU',bpm:130,b0:58},
  hylt:{t:'How You Like That',a:'BLACKPINK',v:'ioNng23DkIM',bpm:130,b0:55},
  queencard:{t:'Queencard',a:'(G)I-DLE',v:'7HDeem-JaSY',bpm:130,b0:50},
- ditto:{t:'Ditto',a:'NewJeans',v:'pSUydWEqKwE',bpm:134,b0:60},
+ ditto:{t:'Ditto',a:'NewJeans',v:'pSUydWEqKwE',bpm:134,b0:83},
  antifragile:{t:'ANTIFRAGILE',a:'LE SSERAFIM',v:'pyf8cbqyfPs',bpm:105,b0:40},
  psycho:{t:'Psycho',a:'Red Velvet',v:'uR8Mrt1IpXg',bpm:140,b0:50},
- supershy:{t:'Super Shy',a:'NewJeans',v:'ArmDp-zijuc',bpm:150,b0:40}
+ supershy:{t:'Super Shy',a:'NewJeans',v:'ArmDp-zijuc',bpm:150,b0:41}
 };
 const RIVALS=[
  {id:'kang',name:'Coach Kang',role:'Entrenador de baile',col:'#ff5a4e',songs:['hypeboy','butter','lovescenario'],
