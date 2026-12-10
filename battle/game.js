@@ -109,24 +109,25 @@ function playSong(key,mode,diff){
  $('#pause').hidden=false;$('.led').classList.remove('lock');
  ui('clear',`<div class="card" style="position:absolute;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));margin:0;text-align:center">
   <p class="ko" style="margin:0">${esc(G.s.a)}</p><h2 style="margin:2px 0 6px">${esc(G.s.t)}</h2>
-  <p class="mute" style="margin:0 0 4px">${MOCK?'Modo de prueba sin video.':'Toca el <b>video de arriba</b> para que empiece la música.'}</p>
-  <button class="big" id="kick">${MOCK?'Empezar':'¿No arranca? Toca aquí'}</button>
+  <p class="mute" id="kickMsg" style="margin:0 0 4px">${MOCK?'Modo de prueba sin video.':'Cuando estés lista, dale a empezar.'}</p>
+  <button class="big" id="kick">▶ ¡Empezar!</button>
   <button class="big ghost" id="leave">Salir</button></div>`);
- $('#kick').onclick=()=>{sfx('tap');if(MOCK||clk.mock||ytFail){startMock();return}try{player.unMute();player.playVideo()}catch(e){}};
+ $('#kick').onclick=()=>{sfx('tap');if(MOCK||clk.mock||ytFail){startMock();return}try{player.unMute();player.playVideo()}catch(e){}
+  clearTimeout(G.kickT);const g=G;G.kickT=setTimeout(()=>{if(G===g&&G.state==='wait'){$('.led').classList.remove('shield');$('#tapHint').hidden=false;$('#kickMsg').innerHTML='Si no suena, toca el <b>video de arriba</b>.'}},3500)};
  $('#leave').onclick=()=>{sfx('tap');exitSong()};
- $('#tapHint').hidden=MOCK;
+ $('#tapHint').hidden=true;$('.led').classList.add('shield');
  loadVideo(G.s.v,G.startAt,st=>{
   if(!G)return;
   if(st===1){
    if(!G.seeked){G.seeked=true;let vt=0;try{vt=player.getCurrentTime()}catch(e){}if(vt<G.startAt-1.5||vt>G.startAt+4){try{player.seekTo(G.startAt,true)}catch(e){}}}
-   if(G.state==='wait'){G.state='play';$('#tapHint').hidden=true;$('.led').classList.add('lock');hideUI()}
+   if(G.state==='wait'){G.state='play';clearTimeout(G.kickT);$('#tapHint').hidden=true;$('.led').classList.remove('shield');$('.led').classList.add('lock');hideUI()}
    else if(G.state==='paused'){G.state='play';hideUI()}
   }
   if(st===2&&G.state==='play'){G.state='paused';showPause()}
  },()=>{if(G&&G.state==='wait'){$('#tapHint').hidden=true;$('#kick').textContent='Jugar con metrónomo (sin video)';ytFail=true}});
 }
 function startMock(){killPlayer();mockPlay(G.startAt);G.mockClicks=true;G.state='play';$('#tapHint').hidden=true;hideUI()}
-function exitSong(){killPlayer();G=null;hpDraw();$('#pause').hidden=true;$('#tapHint').hidden=true;['rn','rv','dg'].forEach(s=>pose(s,''));title()}
+function exitSong(){if(G)clearTimeout(G.kickT);$('.led').classList.remove('shield');killPlayer();G=null;hpDraw();$('#pause').hidden=true;$('#tapHint').hidden=true;['rn','rv','dg'].forEach(s=>pose(s,''));title()}
 
 /* juicio */
 function press(l){
@@ -242,6 +243,7 @@ function title(){
   <div class="duo">${RB_CHARS.svg('rain')}${RB_CHARS.svg('diego')}</div>
   <p>Cuatro rivales quieren tu escenario. Gánales cantando y bailando al ritmo de tus canciones favoritas.</p>
   <p class="mute" style="font-size:14px">Toca las 4 columnas cuando las flechas lleguen a la línea de abajo. Si la flecha tiene cola, mantén el dedo. Sube el volumen 🔊</p>
+  <p class="rot">📱↔️ Tip: gira el celular, se juega mejor en horizontal.</p>
   <button class="big" id="story">Modo historia</button>
   <button class="big ghost" id="free" ${SV.beaten.length||CALMODE?'':'disabled'}>Juego libre${SV.beaten.length||CALMODE?'':' · gana al primer rival'}</button>
   <button class="big ghost" id="sets">Ajustes</button>
