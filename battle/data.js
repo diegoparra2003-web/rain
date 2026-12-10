@@ -16,7 +16,7 @@ const SONGS={
  psycho:{t:'Psycho',a:'Red Velvet',v:'uR8Mrt1IpXg',bpm:140,b0:50},
  supershy:{t:'Super Shy',a:'NewJeans',v:'ArmDp-zijuc',bpm:150,b0:41},
  /* solo en juego libre */
- navillera:{t:'Navillera',a:'GFRIEND',v:'Se8bbsUFjC8',bpm:125,b0:55},
+ navillera:{t:'Navillera',a:'GFRIEND',v:'1ZhDsPdvl6c',bpm:125,b0:55},
  fingertip:{t:'Fingertip',a:'GFRIEND',v:'hRPrpLSo4To',bpm:122,b0:55},
  mago:{t:'MAGO',a:'GFRIEND',v:'LmBYPXGqtss',bpm:120,b0:50},
  bluelemonade:{t:'Blue Lemonade',a:'Red Velvet',v:'bH5rlpk70Ro',bpm:120,b0:40},
