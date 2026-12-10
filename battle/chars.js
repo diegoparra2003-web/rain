@@ -81,7 +81,8 @@ C.nova={id:'nova',name:'NOVA',skin:'#c6f3ff',visor:true,blush:'#58e6ff',nose:'rg
  torso:`<path d="M70 140q30 -8 60 0l6 58q-36 8 -72 0z" fill="#e8f6ff"/><path d="M80 150h40M78 166h44M80 182h40" stroke="#58e6ff" stroke-width="2.5" opacity=".7"/><circle cx="100" cy="160" r="6" fill="#58e6ff"/>`,
  legs:legs('#d6eef8','#58e6ff',0),propR:MIC('#58e6ff')};
 // Personajes dibujados como imágenes (una por pose)
-const SPR={rain:{w:434,h:560,head:'92 18 250 250',poses:{idle:'idle',L:'L',D:'D',U:'U',R:'R',miss:'miss'}}};
+const SPR={rain:{w:434,h:560,head:'92 18 250 250',poses:{idle:'idle',L:'L',D:'D',U:'U',R:'R',miss:'miss'}},
+ diego:{w:411,h:560,head:'92 6 245 245',poses:{idle:'idle',cheer:'cheer',sad:'sad'}}};
 function sprite(id,head){const o=SPR[id];
  return `<svg class="ch ch-${id}" viewBox="${head?o.head:'0 0 '+o.w+' '+o.h}" aria-hidden="true" overflow="${head?'hidden':'visible'}"><g class="whole spr">${
   Object.keys(o.poses).filter(k=>!head||k==='idle').map(k=>`<image class="i-${k}" href="img/${id}-${o.poses[k]}.webp" width="${o.w}" height="${o.h}"/>`).join('')}</g></svg>`}
