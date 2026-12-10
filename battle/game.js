@@ -346,7 +346,7 @@ let CAL=null;
 const mmss=t=>`${Math.floor(t/60)}:${(t%60).toFixed(3).padStart(6,'0')}`;
 function calCode(){return 'RB1|'+Object.keys(CALS).filter(k=>SONGS[k]).map(k=>`${k}=${CALS[k].b0.toFixed(3)}${CALS[k].bpm&&CALS[k].bpm!==SONGS[k].bpm?'@'+CALS[k].bpm:''}`).join('|')}
 function calList(){
- killPlayer();CAL=null;$('#stage').classList.remove('caling');
+ if(CAL)clearTimeout(CAL.kickT);killPlayer();CAL=null;$('#stage').classList.remove('caling');$('.led').classList.remove('shield');
  ui('',`<div class="card"><h2>Calibrar canciones</h2>
   <p class="mute">Para cada canción: toca al ritmo, ajusta hasta que el clic suene encima del golpe y guarda. Al final copia el código y envíamelo.</p>
   <div class="songs">${Object.keys(SONGS).map(k=>`<button data-k="${k}"><span>${esc(SONGS[k].t)}<br><small>${esc(SONGS[k].a)} · ${songOf(k).bpm} BPM</small></span><small>${CALS[k]?'<span class="ok">● Guardada</span>':SONGS[k].cal?'<span class="ok">● Lista</span>':'<span class="no">○ Pendiente</span>'}</small></button>`).join('')}</div>
@@ -360,16 +360,17 @@ function calList(){
 }
 function calSong(k){
  const s=songOf(k);CAL={k,b0:s.b0,bpm:s.bpm,taps:[],clicks:true,lastK:null,started:false};
- setStage(rivalOfSong(k).id);$('#stage').classList.add('caling');$('#tapHint').hidden=false;$('.led').classList.remove('lock');
+ setStage(rivalOfSong(k).id);$('#stage').classList.add('caling');$('#tapHint').hidden=true;$('.led').classList.remove('lock');$('.led').classList.add('shield');
  const from=()=>Math.max(0,CAL.b0-8);
- loadVideo(s.v,from(),st=>{if(st===1){$('#tapHint').hidden=true;if(!CAL.started){CAL.started=true;try{const vt=player.getCurrentTime();if(Math.abs(vt-from())>3)player.seekTo(from(),true)}catch(e){}}}},()=>{$('#tapHint').hidden=true;mockPlay(from())});
+ loadVideo(s.v,from(),st=>{if(st===1){$('#tapHint').hidden=true;$('.led').classList.remove('shield');clearTimeout(CAL&&CAL.kickT);if(!CAL.started){CAL.started=true;try{const vt=player.getCurrentTime();if(Math.abs(vt-from())>3)player.seekTo(from(),true)}catch(e){}}}},()=>{$('#tapHint').hidden=true;mockPlay(from())});
  calUI();
 }
 function calUI(){
  const P=60/CAL.bpm;
  U.className='calp';U.hidden=false;
  U.innerHTML=`<div class="card"><h2 style="margin-bottom:4px">${esc(SONGS[CAL.k].t)}</h2>
-  <p class="mute" style="margin:0">Primero toca el video para que suene. El clic rosado es "el 1" del compás.</p>
+  <button class="big" id="calplay" style="margin:4px 0 10px">▶ Reproducir</button>
+  <p class="mute" style="margin:0" id="calmsg">El clic rosado es "el 1" del compás.</p>
   <div class="beats" id="bts"><i class="one"></i><i></i><i></i><i></i></div>
   <p style="text-align:center;margin:0"><b id="b0v">${mmss(CAL.b0)}</b> · ${CAL.bpm} BPM</p>
   <div class="pad" id="pad">Toca aquí al ritmo del golpe</div><p class="note" id="tapv" style="text-align:center;margin-top:6px">Toca al menos 8 veces seguidas</p>
@@ -396,7 +397,9 @@ function calUI(){
  $('#clk').onclick=()=>{CAL.clicks=!CAL.clicks;$('#clk').textContent=CAL.clicks?'Clic: encendido':'Clic: apagado'};
  const store=()=>{CALS[CAL.k]={b0:Math.round(CAL.b0*1000)/1000,bpm:CAL.bpm};saveCal()};
  $('#save').onclick=()=>{store();sfx('win');$('#save').textContent='Guardada ✓'};
- $('#test').onclick=()=>{store();const k=CAL.k;CAL=null;$('#stage').classList.remove('caling');playSong(k,{free:1},'easy')};
+ $('#calplay').onclick=()=>{sfx('tap');if(clk.mock){mockResume();return}try{player.unMute();player.playVideo()}catch(e){}
+  const c=CAL;clearTimeout(c.kickT);c.kickT=setTimeout(()=>{if(CAL===c&&!c.started){$('.led').classList.remove('shield');$('#tapHint').hidden=false;$('#calmsg').innerHTML='Si no suena, toca el <b>video de arriba</b>.'}},3500)};
+ $('#test').onclick=()=>{store();clearTimeout(CAL.kickT);$('.led').classList.remove('shield');const k=CAL.k;CAL=null;$('#stage').classList.remove('caling');playSong(k,{free:1},'easy')};
  $('#back').onclick=()=>{sfx('tap');calList()};
 }
 function calTick(){
