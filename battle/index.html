@@ -35,6 +35,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .spot.l{left:-4%;transform:rotate(14deg)}.spot.r{right:-4%;transform:rotate(-14deg)}
 .who{position:absolute;bottom:4%;width:31%;max-width:180px;pointer-events:none}
 .who.rv{left:3%}.who.rn{right:2%;width:36%;max-width:210px}
+.who.rv:has(.spr){left:1%;width:36%;max-width:210px}
 .who .bob{animation:bob var(--beat) ease-in-out infinite}
 @keyframes bob{50%{transform:translateY(3px)}}
 .who svg{display:block;width:100%;height:auto;overflow:visible;filter:drop-shadow(0 8px 10px rgba(0,0,0,.45))}
@@ -161,7 +162,7 @@ textarea{width:100%;min-height:90px;border-radius:12px;background:#0f0820;color:
  #hp{grid-column:2;grid-row:1;padding-right:max(12px,env(safe-area-inset-right,0px))}
  #lanes{grid-column:2;grid-row:2;margin-right:env(safe-area-inset-right,0px)}
  .led{left:calc(8% + env(safe-area-inset-left,0px));right:8%;max-height:58%}
- .who{width:23%}.who.rn{width:27%}.fan{width:19%;bottom:-18%}
+ .who{width:23%}.who.rn,.who.rv:has(.spr){width:27%}.fan{width:19%;bottom:-18%}
  #ui.calp{top:0;left:auto;width:42%}
  #ui.clear .card,.dlg{left:auto;right:12px;width:min(42%,380px)}
  .rot{display:none}
