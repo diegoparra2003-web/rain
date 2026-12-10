@@ -54,7 +54,7 @@ const RIVALS=[
 const SPECIAL={id:'diego',name:'Diego',role:'Tu fan número uno',col:'#ff5fae',songs:['gnarly'],
  lines:[[['diego','¡Sorpresa! Ganaste el Battle Stage… pero te faltaba un rival.'],['rain','¿Tú? ¿Mi fan número uno?'],
   ['diego','Hoy dejé el lightstick en la casa. Vengo a retarte con Gnarly.'],['rain','Ay, mi amor… no te voy a tener piedad.']]],
- win:"No estaba jugando en serio... Pero bueno, ya vimos el zoológico, vamos pa' ChipiCHAPEEE"};
+ voice:'img/voz-diego.mp3',win:"No estaba jugando en serio... Pero bueno, ya vimos el zoológico, vamos pa' ChipiCHAPEEE"};
 const ENDING={title:'¡Rain gana el Battle Stage!',
  msg:'Para ti, con mucho cariño. Te amo con todo mi corazón mi vida :3',
  sign:'Tu amorcito'};

@@ -278,7 +278,14 @@ function story(){
  if($('#spc'))$('#spc').onclick=()=>{sfx('tap');special()};
  $('#back').onclick=()=>{sfx('tap');title()};
 }
-function special(){dialog(SPECIAL,SPECIAL.lines[0],()=>playSong('gnarly',{special:1},SV.diff))}
+// voz grabada (se decodifica con Web Audio, que ya está desbloqueado por los toques)
+const VOX={};
+function voxLoad(u){if(VOX[u])return;VOX[u]={};const c=ac();if(!c)return;
+ fetch(u).then(r=>r.arrayBuffer()).then(b=>c.decodeAudioData(b)).then(buf=>{VOX[u].buf=buf}).catch(()=>{})}
+function voxPlay(u){const c=ac(),v=VOX[u]||{};try{if(v.src)v.src.stop()}catch(e){}
+ if(c&&v.buf){const s=c.createBufferSource(),g=c.createGain();g.gain.value=1;s.buffer=v.buf;s.connect(g).connect(c.destination);s.start();v.src=s;return}
+ try{const a=new Audio(u);a.play().catch(()=>{});v.src={stop:()=>a.pause()};VOX[u]=v}catch(e){}}
+function special(){if(SPECIAL.voice)voxLoad(SPECIAL.voice);dialog(SPECIAL,SPECIAL.lines[0],()=>playSong('gnarly',{special:1},SV.diff))}
 function week(i){const r=RIVALS[i];let idx=SV.week[i]||0;if(idx>2)idx=0;dialog(r,r.lines[idx],()=>playSong(r.songs[idx],{story:i,idx},SV.diff))}
 /* voces de 8 bits para los diálogos: [frecuencia, forma de onda] */
 const VOICE={rain:[660,'square'],diego:[330,'square'],kang:[170,'square'],mimi:[980,'square'],max:[240,'sawtooth'],nova:[1250,'triangle']};
@@ -315,7 +322,7 @@ function finish(win){
   <h2>${win?(beatWeek?`¡Le ganaste a ${esc(r.name)}!`:'¡Canción superada!'):'Te quedaste sin aura 😵'}</h2>
   <p class="mute" style="margin:0">${esc(G.s.t)} · ${esc(G.s.a)} · ${DIFFS.find(d=>d[0]===G.diff)[1]}</p>
   ${win?`<div class="rank">${rank}</div>`:''}
-  ${beatWeek?`<div class="bub rv" style="text-align:left;margin:8px 0">${RB_CHARS.svg(r.id,true)}<div><b>${esc(r.name)}</b><p>${esc(r.win)}</p></div></div>`:''}
+  ${beatWeek?`<div class="bub rv" style="text-align:left;margin:8px 0">${RB_CHARS.svg(r.id,true)}<div><b>${esc(r.name)}</b><p>${esc(r.win)}</p>${win&&r.voice?'<button class="vox" id="vox">🔊 Escuchar otra vez</button>':''}</div></div>`:''}
   <div class="stats"><div><span style="color:var(--gold)">${G.cnt.chimba}</span>¡CHIMBA!</div><div><span style="color:var(--cyan)">${G.cnt.aura}</span>AURA</div><div><span style="color:var(--good)">${G.cnt.genial}</span>Genial</div><div><span style="color:#c58b5a">${G.cnt.mierdon}</span>Mierdón</div>
    <div><span>${fmt(G.score)}</span>Puntos</div><div><span>${acc.toFixed(1).replace('.',',')} %</span>Precisión · combo ${G.maxCombo}</div></div>
   ${sug!=null?`<p class="note">Tus toques van ${med>0?'un poco tarde':'un poco antes'} (${Math.abs(Math.round(med*1000))} ms). Puede ser el retraso del sonido del celular.</p><button class="big ghost" id="adj">Ajustar ritmo automáticamente</button>`:''}
@@ -323,8 +330,9 @@ function finish(win){
   ${!final&&(win?next!=null:true)?'<button class="big ghost" id="menu2">Salir al menú</button>':''}
  </div>`);
  const key=G.key,mode=G.mode,diff=G.diff;
+ if(win&&beatWeek&&r.voice){setTimeout(()=>voxPlay(r.voice),700);$('#vox').onclick=()=>voxPlay(r.voice)}
  if(sug!=null)$('#adj').onclick=()=>{SV.off=Math.max(-300,Math.min(300,sug));save();$('#adj').textContent=`Listo: ajuste en ${SV.off} ms`;$('#adj').disabled=true};
- const go=f=>{sfx('tap');killPlayer();G=null;hpDraw();f()};
+ const go=f=>{sfx('tap');if(r.voice&&VOX[r.voice]&&VOX[r.voice].src)try{VOX[r.voice].src.stop()}catch(e){}killPlayer();G=null;hpDraw();f()};
  if($('#end'))$('#end').onclick=()=>go(ending);
  if($('#nx'))$('#nx').onclick=()=>go(()=>{const i=st.story;dialog(RIVALS[i],RIVALS[i].lines[next],()=>playSong(RIVALS[i].songs[next],{story:i,idx:next},diff))});
  if($('#re'))$('#re').onclick=()=>{sfx('tap');playSong(key,mode,diff)};
