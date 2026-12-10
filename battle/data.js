@@ -43,7 +43,7 @@ const RIVALS=[
   win:'SISTEMA… APAGÁNDOSE… AHORA… SOY… FAN… DE… RAIN…'}
 ];
 const ENDING={title:'¡Rain gana el Battle Stage!',
- msg:'Rain, en cualquier escenario y con cualquier canción, siempre vas a ser mi idol favorita. ¡Te amo!',
+ msg:'Para ti, con mucho cariño. Te amo con todo mi corazón mi vida :3',
  sign:'Tu amorcito'};
 /* ventanas de juicio en segundos */
 const JUDGE=[{k:'chimba',txt:'¡CHIMBA!',w:.045,score:350,acc:1,hp:2.6},{k:'aura',txt:'AURA',w:.09,score:200,acc:.8,hp:1.8},{k:'genial',txt:'Genial',w:.14,score:100,acc:.5,hp:.6}];
