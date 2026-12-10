@@ -72,6 +72,10 @@ button{font:inherit;color:inherit;cursor:pointer}
 .ch .whole.spr{transform:none!important;transform-origin:50% 100%}
 .ch.sing .whole.spr{animation:hit .16s ease-out}
 @keyframes hit{0%{transform:scale(1.07,.94)}100%{transform:none}}
+/* escenarios pixel art */
+.bg{position:absolute;inset:0;display:none;background:center bottom/cover no-repeat;image-rendering:pixelated;image-rendering:crisp-edges}
+#stage.has-bg .bg{display:block}
+#stage.has-bg .floor,#stage.has-bg .spot,#stage.has-bg .crowd{display:none}
 /* ---------- barra de vida ---------- */
 #hp{position:relative;flex:0 0 auto;height:34px;display:flex;align-items:center;padding:0 12px;background:#0f0820}
 #hp .bar{position:relative;flex:1;height:14px;border-radius:10px;overflow:hidden;background:var(--rv,#ff5a4e);border:2px solid rgba(255,255,255,.7)}
@@ -178,7 +182,7 @@ textarea{width:100%;min-height:90px;border-radius:12px;background:#0f0820;color:
 <div id="app">
  <div id="stage">
   <div class="scene">
-   <div class="spot l"></div><div class="spot r"></div>
+   <div class="bg" id="bg"></div><div class="spot l"></div><div class="spot r"></div>
    <div class="led"><div id="yt"></div><div class="dim"></div><div class="tap" id="tapHint" hidden><b>▶</b><span>Toca el video para empezar</span><small>La música arranca al tocar</small></div></div>
    <div class="floor"></div>
    <div class="who rv"><div class="bob" id="rv"></div></div>
