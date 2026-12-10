@@ -271,13 +271,23 @@ function story(){
  $('#back').onclick=()=>{sfx('tap');title()};
 }
 function week(i){const r=RIVALS[i];let idx=SV.week[i]||0;if(idx>2)idx=0;dialog(r,r.lines[idx],()=>playSong(r.songs[idx],{story:i,idx},SV.diff))}
+/* voces de 8 bits para los diálogos: [frecuencia, forma de onda] */
+const VOICE={rain:[660,'square'],diego:[330,'square'],kang:[170,'square'],mimi:[980,'square'],max:[240,'sawtooth'],nova:[1250,'triangle']};
+function blip(id){const v=VOICE[id]||[500,'square'];tone(v[0]*(0.94+Math.random()*.12),0,.045,v[1],v[1]==='triangle'?.07:.035)}
 function dialog(r,lines,done){
- setStage(r.id);let k=0;
+ setStage(r.id);let k=0,typing=null;
  const show=()=>{const [who,txt]=lines[k],id=who==='rain'?'rain':who==='diego'?'diego':r.id,name=who==='rain'?'Rain':who==='diego'?'Diego':r.name;
-  ui('clear',`<div class="dlg"><div class="bub ${id===r.id?'rv':''}">${RB_CHARS.svg(id,true)}<div><b>${esc(name)}</b><p>${esc(txt)}</p><span class="note" style="color:#9a6b8b">Toca para seguir ▸</span></div></div></div>`);
-  U.style.pointerEvents='auto';pose(id==='rain'?'rn':id==='diego'?'dg':'rv',id==='diego'?'cheer':'pU sing',600)};
+  ui('clear',`<div class="dlg"><div class="bub ${id===r.id?'rv':''}">${RB_CHARS.svg(id,true)}<div><b>${esc(name)}</b><p class="typ"></p><span class="note nxt" style="color:#9a6b8b">Toca para seguir ▸</span></div></div></div>`);
+  U.style.pointerEvents='auto';pose(id==='rain'?'rn':id==='diego'?'dg':'rv',id==='diego'?'cheer':'pU sing',600);
+  const el=U.querySelector('.typ'),nx=U.querySelector('.nxt');let i=0;nx.style.visibility='hidden';
+  const end=()=>{clearTimeout(typing&&typing.t);typing=null;el.textContent=txt;nx.style.visibility=''};
+  const step=()=>{if(!typing)return;i++;el.textContent=txt.slice(0,i);const ch=txt[i-1];
+   if(ch&&/[^\s.,!?¡¿…:;'"()-]/.test(ch)&&i%2===1)blip(id);
+   if(i>=txt.length){end();return}
+   typing.t=setTimeout(step,/[.!?…]/.test(ch)?230:/[,;:]/.test(ch)?120:32)};
+  typing={t:0,end};step()};
  U.onclick=null;show();
- setTimeout(()=>{U.onclick=()=>{sfx('tap');k++;if(k>=lines.length){U.onclick=null;U.style.pointerEvents='';done()}else show()}},0);
+ setTimeout(()=>{U.onclick=()=>{if(typing){typing.end();return}sfx('tap');k++;if(k>=lines.length){U.onclick=null;U.style.pointerEvents='';done()}else show()}},0);
 }
 function finish(win){
  if(!G||G.state==='end')return;G.state='end';pauseV();$('#pause').hidden=true;
