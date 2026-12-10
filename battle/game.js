@@ -46,7 +46,7 @@ function pose(slot,cls,ms){
  if(cls)cls.split(' ').forEach(c=>el.classList.add(c));
  clearTimeout(timers[slot]);if(ms)timers[slot]=setTimeout(()=>el.classList.remove('pL','pD','pU','pR','sing','miss','cheer','sad'),ms);
 }
-const BGS={kang:'icesi'};
+const BGS={kang:'icesi',mimi:'yumbo'};
 function setStage(rivalId){
  const bg=BGS[rivalId];$('#stage').classList.toggle('has-bg',!!bg);$('#bg').style.backgroundImage=bg?`url(img/bg-${bg}.png)`:'';
  setChar('rn','rain');setChar('dg','diego');setChar('rv',rivalId);
