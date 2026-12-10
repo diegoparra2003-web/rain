@@ -3,26 +3,26 @@
    bpm medido con el audio oficial de estudio. */
 window.RB_DATA=(()=>{
 const SONGS={
- hypeboy:{t:'Hype Boy',a:'NewJeans',v:'11cta61wi0g',bpm:100,b0:56},
- danger:{t:'Danger',a:'BTS',v:'bagj78IQ3l0',bpm:112,b0:60},
- lovescenario:{t:'Love Scenario',a:'iKON',v:'vecSVX1QYbQ',bpm:118,b0:50},
- megustastu:{t:'Me Gustas Tu',a:'GFRIEND',v:'YYHyAIFG3iI',bpm:106,b0:55},
- goodday:{t:'Good Day',a:'IU',v:'jeqdYqsrsA0',bpm:128,b0:101},
- fantasticbaby:{t:'Fantastic Baby',a:'BIGBANG',v:'AAbokV76tkU',bpm:130,b0:58},
- playingwithfire:{t:'Playing With Fire',a:'BLACKPINK',v:'9pdj4iJD08s',bpm:97,b0:45},
- queencard:{t:'Queencard',a:'(G)I-DLE',v:'7HDeem-JaSY',bpm:130,b0:50},
- ditto:{t:'Ditto',a:'NewJeans',v:'pSUydWEqKwE',bpm:134,b0:83},
- antifragile:{t:'ANTIFRAGILE',a:'LE SSERAFIM',v:'pyf8cbqyfPs',bpm:105,b0:40},
- psycho:{t:'Psycho',a:'Red Velvet',v:'uR8Mrt1IpXg',bpm:140,b0:50},
- supershy:{t:'Super Shy',a:'NewJeans',v:'ArmDp-zijuc',bpm:150,b0:41},
+ hypeboy:{t:'Hype Boy',a:'NewJeans',v:'11cta61wi0g',bpm:100,b0:55.82,cal:1},
+ danger:{t:'Danger',a:'BTS',v:'bagj78IQ3l0',bpm:112,b0:60.281,cal:1},
+ lovescenario:{t:'Love Scenario',a:'iKON',v:'vecSVX1QYbQ',bpm:118,b0:50.167,cal:1},
+ megustastu:{t:'Me Gustas Tu',a:'GFRIEND',v:'YYHyAIFG3iI',bpm:106,b0:55.06,cal:1},
+ goodday:{t:'Good Day',a:'IU',v:'jeqdYqsrsA0',bpm:128,b0:101.039,cal:1},
+ fantasticbaby:{t:'Fantastic Baby',a:'BIGBANG',v:'AAbokV76tkU',bpm:130,b0:58.082,cal:1},
+ playingwithfire:{t:'Playing With Fire',a:'BLACKPINK',v:'9pdj4iJD08s',bpm:97,b0:45.121,cal:1},
+ queencard:{t:'Queencard',a:'(G)I-DLE',v:'7HDeem-JaSY',bpm:130,b0:50.192,cal:1},
+ ditto:{t:'Ditto',a:'NewJeans',v:'pSUydWEqKwE',bpm:134,b0:59.993,cal:1},
+ antifragile:{t:'ANTIFRAGILE',a:'LE SSERAFIM',v:'pyf8cbqyfPs',bpm:105,b0:40.143,cal:1},
+ psycho:{t:'Psycho',a:'Red Velvet',v:'uR8Mrt1IpXg',bpm:140,b0:49.901,cal:1},
+ supershy:{t:'Super Shy',a:'NewJeans',v:'ArmDp-zijuc',bpm:150,b0:40.023,cal:1},
  /* solo en juego libre */
- navillera:{t:'Navillera',a:'GFRIEND',v:'1ZhDsPdvl6c',bpm:125,b0:55},
- fingertip:{t:'Fingertip',a:'GFRIEND',v:'hRPrpLSo4To',bpm:122,b0:55},
- mago:{t:'MAGO',a:'GFRIEND',v:'LmBYPXGqtss',bpm:120,b0:50},
- bluelemonade:{t:'Blue Lemonade',a:'Red Velvet',v:'bH5rlpk70Ro',bpm:120,b0:40},
- chillkill:{t:'Chill Kill',a:'Red Velvet',v:'xlyrt5eAtKI',bpm:98.65,b0:55},
+ navillera:{t:'Navillera',a:'GFRIEND',v:'1ZhDsPdvl6c',bpm:125,b0:55.186,cal:1},
+ fingertip:{t:'Fingertip',a:'GFRIEND',v:'hRPrpLSo4To',bpm:122,b0:54.759,cal:1},
+ mago:{t:'MAGO',a:'GFRIEND',v:'LmBYPXGqtss',bpm:120,b0:50.115,cal:1},
+ bluelemonade:{t:'Blue Lemonade',a:'Red Velvet',v:'bH5rlpk70Ro',bpm:120,b0:40.131,cal:1},
+ chillkill:{t:'Chill Kill',a:'Red Velvet',v:'xlyrt5eAtKI',bpm:98.65,b0:55.016,cal:1},
  /* nivel especial */
- gnarly:{t:'Gnarly',a:'KATSEYE',v:'R2-yomhYAj4',bpm:135,b0:40}
+ gnarly:{t:'Gnarly',a:'KATSEYE',v:'R2-yomhYAj4',bpm:135,b0:40.154,cal:1}
 };
 const RIVALS=[
  {id:'kang',name:'Coach Kang',role:'Entrenador de baile',col:'#ff5a4e',songs:['hypeboy','danger','lovescenario'],extra:['navillera'],
