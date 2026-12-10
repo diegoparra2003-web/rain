@@ -1,5 +1,5 @@
 (()=>{
-const {SONGS,RIVALS,ENDING,JUDGE,MISS,RANKS}=RB_DATA;
+const {SONGS,RIVALS,SPECIAL,ENDING,JUDGE,MISS,RANKS}=RB_DATA;
 const $=s=>document.querySelector(s);
 const Q=new URLSearchParams(location.search);
 const MOCK=Q.has('mock'),BOT=Q.has('bot');
@@ -12,7 +12,7 @@ const POSES=['pL','pD','pU','pR'];
 
 /* ---------------- guardado ---------------- */
 const KEY='rain-battle-v1',CKEY='rain-battle-cal';
-const DEF={beaten:[],week:{},best:{},diff:'normal',speed:1,off:0,seen:false};
+const DEF={beaten:[],week:{},best:{},diff:'normal',speed:1,off:0,seen:false,sp:0};
 let SV=Object.assign({},DEF);
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)SV=Object.assign({},DEF,s)}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(SV))}catch(e){}};
@@ -20,7 +20,10 @@ let CALS={};try{CALS=JSON.parse(localStorage.getItem(CKEY)||'{}')||{}}catch(e){}
 const saveCal=()=>{try{localStorage.setItem(CKEY,JSON.stringify(CALS))}catch(e){}};
 const songOf=k=>{const s=SONGS[k],c=CALS[k];return Object.assign({},s,c?{b0:c.b0,bpm:c.bpm||s.bpm}:{})};
 const isCal=k=>!!(CALS[k]||SONGS[k].cal);
-const rivalOfSong=k=>RIVALS.find(r=>r.songs.includes(k))||RIVALS[0];
+const ALLR=RIVALS.concat([SPECIAL]);
+const rivalOfSong=k=>ALLR.find(r=>r.songs.includes(k)||(r.extra||[]).includes(k))||RIVALS[0];
+const rivalById=id=>ALLR.find(r=>r.id===id);
+const spOpen=()=>CALMODE||SV.beaten.includes(RIVALS.length-1);
 const unlocked=i=>i===0||SV.beaten.includes(i-1);
 
 /* ---------------- sonido (Web Audio) ---------------- */
@@ -46,11 +49,11 @@ function pose(slot,cls,ms){
  if(cls)cls.split(' ').forEach(c=>el.classList.add(c));
  clearTimeout(timers[slot]);if(ms)timers[slot]=setTimeout(()=>el.classList.remove('pL','pD','pU','pR','sing','miss','cheer','sad'),ms);
 }
-const BGS={kang:'icesi',mimi:'yumbo',max:'mall',nova:'taller'};
+const BGS={kang:'icesi',mimi:'yumbo',max:'mall',nova:'taller',diego:'arena'};
 function setStage(rivalId){
  const bg=BGS[rivalId];$('#stage').classList.toggle('has-bg',!!bg);$('#bg').style.backgroundImage=bg?`url(img/bg-${bg}.png)`:'';
- setChar('rn','rain');setChar('dg','diego');setChar('rv',rivalId);
- const r=RIVALS.find(x=>x.id===rivalId);
+ setChar('rn','rain');if(rivalId==='diego')$('#dg').innerHTML='';else setChar('dg','diego');setChar('rv',rivalId);
+ const r=rivalById(rivalId);
  $('#icoR').innerHTML=RB_CHARS.svg(rivalId,true);$('#icoP').innerHTML=RB_CHARS.svg('rain',true);
  $('#hp .bar').style.setProperty('--rv',r?r.col:'#ff5a4e');
 }
@@ -265,11 +268,16 @@ function story(){
  ui('',`<div class="card"><h2>Modo historia</h2><p class="mute" style="margin:0">Dificultad</p>${diffSeg()}
   <div class="rivals">${RIVALS.map((r,i)=>{const ok=unlocked(i),done=SV.beaten.includes(i),prog=SV.week[i]||0;
    return `<button class="rvc" data-i="${i}" ${ok?'':'disabled'} style="border-color:${ok?r.col+'88':''}">${RB_CHARS.svg(r.id,true)}<span class="t"><b>${ok?esc(r.name):'???'}</b><small>${ok?esc(r.role)+' · '+r.songs.map(k=>esc(SONGS[k].t)).join(', '):'Gana al rival anterior para desbloquear'}</small></span><span class="st">${done?'✓ Vencido':ok&&prog?prog+'/3':''}</span></button>`}).join('')}</div>
+  <p class="sp-h">✨ Nivel especial</p>
+  ${spOpen()?`<button class="rvc sp" id="spc" style="border-color:${SPECIAL.col}aa">${RB_CHARS.svg('diego',true)}<span class="t"><b>${esc(SPECIAL.name)}</b><small>${esc(SPECIAL.role)} · ${SONGS.gnarly.t}</small></span><span class="st">${SV.sp?'✓ Vencido':'¡Nuevo!'}</span></button>`
+   :`<button class="rvc sp" disabled><span class="t"><b>???</b><small>Termina la historia para desbloquearlo</small></span></button>`}</div>
   <button class="big ghost" id="back">Volver</button></div>`);
  bindDiff();
- U.querySelectorAll('.rvc').forEach(b=>b.onclick=()=>{sfx('tap');week(+b.dataset.i)});
+ U.querySelectorAll('.rvc[data-i]').forEach(b=>b.onclick=()=>{sfx('tap');week(+b.dataset.i)});
+ if($('#spc'))$('#spc').onclick=()=>{sfx('tap');special()};
  $('#back').onclick=()=>{sfx('tap');title()};
 }
+function special(){dialog(SPECIAL,SPECIAL.lines[0],()=>playSong('gnarly',{special:1},SV.diff))}
 function week(i){const r=RIVALS[i];let idx=SV.week[i]||0;if(idx>2)idx=0;dialog(r,r.lines[idx],()=>playSong(r.songs[idx],{story:i,idx},SV.diff))}
 /* voces de 8 bits para los diálogos: [frecuencia, forma de onda] */
 const VOICE={rain:[660,'square'],diego:[330,'square'],kang:[170,'square'],mimi:[980,'square'],max:[240,'sawtooth'],nova:[1250,'triangle']};
@@ -278,7 +286,7 @@ function dialog(r,lines,done){
  setStage(r.id);let k=0,typing=null;
  const show=()=>{const [who,txt]=lines[k],id=who==='rain'?'rain':who==='diego'?'diego':r.id,name=who==='rain'?'Rain':who==='diego'?'Diego':r.name;
   ui('clear',`<div class="dlg"><div class="bub ${id===r.id?'rv':''}">${RB_CHARS.svg(id,true)}<div><b>${esc(name)}</b><p class="typ"></p><span class="note nxt" style="color:#9a6b8b">Toca para seguir ▸</span></div></div></div>`);
-  U.style.pointerEvents='auto';pose(id==='rain'?'rn':id==='diego'?'dg':'rv',id==='diego'?'cheer':'pU sing',600);
+  U.style.pointerEvents='auto';pose(id==='rain'?'rn':id===r.id?'rv':'dg',id==='diego'?'cheer':'pU sing',600);
   const el=U.querySelector('.typ'),nx=U.querySelector('.nxt');let i=0;nx.style.visibility='hidden';
   const end=()=>{clearTimeout(typing&&typing.t);typing=null;el.textContent=txt;nx.style.visibility=''};
   const step=()=>{if(!typing)return;i++;el.textContent=txt.slice(0,i);const ch=txt[i-1];
@@ -295,6 +303,7 @@ function finish(win){
  const st=G.mode&&G.mode.story!=null?G.mode:null,r=G.rival;
  let next=null,beatWeek=false,final=false;
  if(win){const bk=G.key+':'+G.diff;SV.best[bk]=Math.max(SV.best[bk]||0,G.score);
+  if(G.mode&&G.mode.special){SV.sp=1;beatWeek=true}
   if(st){SV.week[st.story]=st.idx+1;if(st.idx+1>=3){SV.week[st.story]=0;if(!SV.beaten.includes(st.story))SV.beaten.push(st.story);beatWeek=true;final=st.story===RIVALS.length-1}else next=st.idx+1}save()}
  // ajuste sugerido de ritmo
  const ds=G.deltas.slice().sort((a,b)=>a-b),med=ds.length?ds[Math.floor(ds.length/2)]:0,sug=ds.length>=12&&Math.abs(med)>.012?Math.round(SV.off+med*1000):null;
@@ -318,7 +327,7 @@ function finish(win){
  if($('#end'))$('#end').onclick=()=>go(ending);
  if($('#nx'))$('#nx').onclick=()=>go(()=>{const i=st.story;dialog(RIVALS[i],RIVALS[i].lines[next],()=>playSong(RIVALS[i].songs[next],{story:i,idx:next},diff))});
  if($('#re'))$('#re').onclick=()=>{sfx('tap');playSong(key,mode,diff)};
- if($('#menu'))$('#menu').onclick=()=>go(()=>mode&&mode.story!=null?story():free());
+ if($('#menu'))$('#menu').onclick=()=>go(()=>mode&&(mode.story!=null||mode.special)?story():free());
  if($('#menu2'))$('#menu2').onclick=()=>go(title);
 }
 function ending(){
@@ -327,14 +336,17 @@ function ending(){
   <div class="duo">${RB_CHARS.svg('rain').replace('class="ch ch-rain"','class="ch ch-rain sing pU"')}${RB_CHARS.svg('diego').replace('class="ch ch-diego"','class="ch ch-diego cheer"')}</div>
   <p>Venciste a Coach Kang, Mimi Star, PD Max y NOVA. El escenario es tuyo.</p></div>
   <div class="letter"><p>${esc(ENDING.msg)}</p><p class="sign">${esc(ENDING.sign)}</p></div>
-  <button class="big" id="free">Seguir jugando (juego libre)</button><button class="big ghost" id="menu">Volver al menú</button>`);
+  <div class="card" style="text-align:center;margin-top:14px"><p class="ko" style="margin:0">✨ 특별 무대</p><h2 style="margin:4px 0">¡Desbloqueaste un nivel especial!</h2><p class="mute" style="margin:0">Alguien más quiere subir al escenario…</p>
+  <button class="big" id="spgo">Jugar el nivel especial ✨</button></div>
+  <button class="big ghost" id="free">Seguir jugando (juego libre)</button><button class="big ghost" id="menu">Volver al menú</button>`);
  sfx('win');confetti(220);
- $('#free').onclick=()=>{sfx('tap');free()};$('#menu').onclick=()=>{sfx('tap');title()};
+ $('#free').onclick=()=>{sfx('tap');free()};$('#menu').onclick=()=>{sfx('tap');title()};$('#spgo').onclick=()=>{sfx('tap');special()};
 }
 function free(){
- const keys=RIVALS.flatMap((r,i)=>unlocked(i)||CALMODE?r.songs:[]);
+ const keys=RIVALS.flatMap((r,i)=>unlocked(i)||CALMODE?r.songs.concat(r.extra||[]):[]).concat(spOpen()?['gnarly']:[]);
+ const tag=k=>k==='gnarly'?' ✨':RIVALS.some(r=>(r.extra||[]).includes(k))?' · extra':'';
  ui('',`<div class="card"><h2>Juego libre</h2><p class="mute" style="margin:0">Dificultad</p>${diffSeg()}
-  <div class="songs">${keys.map(k=>{const b=SV.best[k+':'+SV.diff];return `<button data-k="${k}"><span>${esc(SONGS[k].t)}<br><small>${esc(SONGS[k].a)} · ${songOf(k).bpm} BPM</small></span><small>${b?fmt(b)+' pts':''}${CALMODE?(isCal(k)?' <span class="ok">●</span>':' <span class="no">○</span>'):''}</small></button>`}).join('')}</div>
+  <div class="songs">${keys.map(k=>{const b=SV.best[k+':'+SV.diff];return `<button data-k="${k}"><span>${esc(SONGS[k].t)}${tag(k)}<br><small>${esc(SONGS[k].a)} · ${songOf(k).bpm} BPM</small></span><small>${b?fmt(b)+' pts':''}${CALMODE?(isCal(k)?' <span class="ok">●</span>':' <span class="no">○</span>'):''}</small></button>`}).join('')}</div>
   <button class="big ghost" id="back">Volver</button></div>`);
  bindDiff();
  U.querySelectorAll('.songs button').forEach(b=>b.onclick=()=>{sfx('tap');playSong(b.dataset.k,{free:1},SV.diff)});
@@ -367,16 +379,17 @@ const BIO={rain:'La protagonista. Canta, baila y va por el Daesang, rival por ri
 const SCN=[{bg:'icesi',name:'Campus Icesi',txt:'Donde empieza el entrenamiento, bajo el samán.'},
  {bg:'yumbo',name:'Plaza de Yumbo',txt:'Frente a la iglesia, junto al letrero de YO ♥ YUMBO.'},
  {bg:'mall',name:'Mallplaza',txt:'Un show en vivo en la plazoleta del centro comercial.'},
- {bg:'taller',name:'Taller Automotriz Chori',txt:'La batalla final, junto al carro amarillo en el poste.'}];
+ {bg:'taller',name:'Taller Automotriz Chori',txt:'La batalla final, junto al carro amarillo en el poste.'},
+ {bg:'arena',name:'Gran Escenario Daesang',txt:'El escenario especial: miles de lightsticks y un reto sorpresa.'}];
 const PL=['','pL sing','pD sing','pU sing','pR sing'];
 function gallery(tab){
- tab=tab||'ch';const open=i=>CALMODE||unlocked(i);
+ tab=tab||'ch';const open=i=>i>=RIVALS.length?spOpen():CALMODE||unlocked(i);
  const chars=[{id:'rain',name:'Rain',role:'Protagonista',ok:true,poses:PL.concat('miss')},{id:'diego',name:'Diego',role:'Fan número uno',ok:true,poses:['','cheer','sad']}]
   .concat(RIVALS.map((r,i)=>({id:r.id,name:r.name,role:r.role,ok:open(i),poses:PL})));
  const body=tab==='ch'?`<div class="gal">${chars.map((c,k)=>c.ok?`<button class="gch" data-k="${k}"><div class="gfig">${RB_CHARS.svg(c.id)}</div><b>${esc(c.name)}</b><small>${esc(c.role)}</small><p>${esc(BIO[c.id])}</p><span class="note">Toca para ver sus poses</span></button>`
    :`<div class="gch lock"><div class="gfig q">?</div><b>???</b><small>Sigue avanzando en el modo historia para conocerlo.</small></div>`).join('')}</div>`
-  :`<div class="gal sc">${SCN.map((c,i)=>open(i)?`<div class="gsc"><div class="gimg" style="background-image:url(img/bg-${c.bg}.png)"></div><b>${esc(c.name)}</b><small>${esc(RIVALS[i].name)} · ${esc(c.txt)}</small></div>`
-   :`<div class="gsc lock"><div class="gimg q">?</div><b>???</b><small>Gana al rival anterior para desbloquear este escenario.</small></div>`).join('')}</div>`;
+  :`<div class="gal sc">${SCN.map((c,i)=>open(i)?`<div class="gsc"><div class="gimg" style="background-image:url(img/bg-${c.bg}.png)"></div><b>${esc(c.name)}</b><small>${esc((RIVALS[i]||SPECIAL).name)} · ${esc(c.txt)}</small></div>`
+   :`<div class="gsc lock"><div class="gimg q">?</div><b>???</b><small>${i>=RIVALS.length?'Termina la historia para desbloquear este escenario.':'Gana al rival anterior para desbloquear este escenario.'}</small></div>`).join('')}</div>`;
  ui('',`<div class="card"><h2>Galería</h2>
   <div class="seg" style="grid-template-columns:1fr 1fr"><button id="tch" class="${tab==='ch'?'on':''}">Personajes</button><button id="tsc" class="${tab==='sc'?'on':''}">Escenarios</button></div>
   ${body}<button class="big" id="back">Volver</button></div>`);

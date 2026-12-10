@@ -4,44 +4,57 @@
 window.RB_DATA=(()=>{
 const SONGS={
  hypeboy:{t:'Hype Boy',a:'NewJeans',v:'11cta61wi0g',bpm:100,b0:56},
- butter:{t:'Butter',a:'BTS',v:'WMweEpGlu_U',bpm:110,b0:20},
+ danger:{t:'Danger',a:'BTS',v:'bagj78IQ3l0',bpm:112,b0:60},
  lovescenario:{t:'Love Scenario',a:'iKON',v:'vecSVX1QYbQ',bpm:118,b0:50},
  megustastu:{t:'Me Gustas Tu',a:'GFRIEND',v:'YYHyAIFG3iI',bpm:106,b0:55},
  goodday:{t:'Good Day',a:'IU',v:'jeqdYqsrsA0',bpm:128,b0:101},
  fantasticbaby:{t:'Fantastic Baby',a:'BIGBANG',v:'AAbokV76tkU',bpm:130,b0:58},
- hylt:{t:'How You Like That',a:'BLACKPINK',v:'ioNng23DkIM',bpm:130,b0:55},
+ playingwithfire:{t:'Playing With Fire',a:'BLACKPINK',v:'9pdj4iJD08s',bpm:97,b0:45},
  queencard:{t:'Queencard',a:'(G)I-DLE',v:'7HDeem-JaSY',bpm:130,b0:50},
  ditto:{t:'Ditto',a:'NewJeans',v:'pSUydWEqKwE',bpm:134,b0:83},
  antifragile:{t:'ANTIFRAGILE',a:'LE SSERAFIM',v:'pyf8cbqyfPs',bpm:105,b0:40},
  psycho:{t:'Psycho',a:'Red Velvet',v:'uR8Mrt1IpXg',bpm:140,b0:50},
- supershy:{t:'Super Shy',a:'NewJeans',v:'ArmDp-zijuc',bpm:150,b0:41}
+ supershy:{t:'Super Shy',a:'NewJeans',v:'ArmDp-zijuc',bpm:150,b0:41},
+ /* solo en juego libre */
+ navillera:{t:'Navillera',a:'GFRIEND',v:'Se8bbsUFjC8',bpm:125,b0:55},
+ fingertip:{t:'Fingertip',a:'GFRIEND',v:'hRPrpLSo4To',bpm:122,b0:55},
+ mago:{t:'MAGO',a:'GFRIEND',v:'LmBYPXGqtss',bpm:120,b0:50},
+ bluelemonade:{t:'Blue Lemonade',a:'Red Velvet',v:'bH5rlpk70Ro',bpm:120,b0:40},
+ chillkill:{t:'Chill Kill',a:'Red Velvet',v:'xlyrt5eAtKI',bpm:98.65,b0:55},
+ /* nivel especial */
+ gnarly:{t:'Gnarly',a:'KATSEYE',v:'R2-yomhYAj4',bpm:135,b0:40}
 };
 const RIVALS=[
- {id:'kang',name:'Coach Kang',role:'Entrenador de baile',col:'#ff5a4e',songs:['hypeboy','butter','lovescenario'],
+ {id:'kang',name:'Coach Kang',role:'Entrenador de baile',col:'#ff5a4e',songs:['hypeboy','danger','lovescenario'],extra:['navillera'],
   lines:[
    [['kang','¿Tú eres la nueva trainee? A ver si aguantas mi entrenamiento.'],['rain','Aguanto eso y más, coach.']],
    [['kang','Nada mal… pero el ritmo se gana con sudor.'],['diego','¡Vamos, Rain, tú puedes! 💜']],
    [['kang','Última prueba. Si fallas, 20 vueltas a la cancha.'],['rain','Prepárese para ver un CHIMBA tras otro.']]],
   win:'Ok… tienes aura. Mucha aura.'},
- {id:'mimi',name:'Mimi Star',role:'Trainee rival',col:'#ff8fd0',songs:['megustastu','goodday','fantasticbaby'],
+ {id:'mimi',name:'Mimi Star',role:'Trainee rival',col:'#ff8fd0',songs:['megustastu','goodday','fantasticbaby'],extra:['fingertip'],
   lines:[
    [['mimi','Hola, soy Mimi, la center de este programa. ¿Y tú quién eres?'],['rain','La que te va a quitar el puesto.']],
    [['mimi','¡Eso fue suerte de principiante!'],['diego','Eso no fue suerte, eso fue mi novia. 😎']],
    [['mimi','Mi fancam tiene 2 millones de vistas…'],['rain','La mía va a tener más después de hoy.']]],
   win:'¿Me firmas un autógrafo? Pero no le digas a nadie…'},
- {id:'max',name:'PD Max',role:'Productor del show',col:'#ffb03a',songs:['hylt','queencard','ditto'],
+ {id:'max',name:'PD Max',role:'Productor del show',col:'#ffb03a',songs:['playingwithfire','queencard','ditto'],extra:['mago','bluelemonade'],
   lines:[
    [['max','Soy el PD de este show. Necesito drama, ¿me lo das?'],['rain','Le doy algo mejor: talento.']],
    [['max','Las cámaras te aman… no lo arruines.'],['diego','¡RAIN! ¡RAIN! ¡RAIN! 📣']],
    [['max','Final de temporada. Todo o nada.'],['rain','Entonces, todo.']]],
   win:'Corten… ¡eso fue perfecto! Firmemos contrato ya.'},
- {id:'nova',name:'NOVA',role:'Idol virtual',col:'#58e6ff',songs:['antifragile','psycho','supershy'],
+ {id:'nova',name:'NOVA',role:'Idol virtual',col:'#58e6ff',songs:['antifragile','psycho','supershy'],extra:['chillkill'],
   lines:[
    [['nova','SALUDOS. SOY NOVA, LA IDOL PERFECTA. PROBABILIDAD DE QUE GANES: 0,01 %.'],['rain','Me gustan esas probabilidades.']],
    [['nova','ERROR… ERROR… TU AURA SUPERA MIS CÁLCULOS.'],['diego','¡Ya casi, mi amor! 💜']],
    [['nova','MODO FINAL ACTIVADO.'],['rain','Bienvenida a mi escenario.']]],
   win:'SISTEMA… APAGÁNDOSE… AHORA… SOY… FAN… DE… RAIN…'}
 ];
+/* nivel especial: se desbloquea al terminar la historia */
+const SPECIAL={id:'diego',name:'Diego',role:'Tu fan número uno',col:'#ff5fae',songs:['gnarly'],
+ lines:[[['diego','¡Sorpresa! Ganaste el Battle Stage… pero te faltaba un rival.'],['rain','¿Tú? ¿Mi fan número uno?'],
+  ['diego','Hoy dejé el lightstick en la casa. Vengo a retarte con Gnarly.'],['rain','Ay, mi amor… no te voy a tener piedad.']]],
+ win:'Ok, ok… sigues siendo la mejor. Y yo, tu fan número uno para siempre. 💜'};
 const ENDING={title:'¡Rain gana el Battle Stage!',
  msg:'Para ti, con mucho cariño. Te amo con todo mi corazón mi vida :3',
  sign:'Tu amorcito'};
@@ -49,7 +62,7 @@ const ENDING={title:'¡Rain gana el Battle Stage!',
 const JUDGE=[{k:'chimba',txt:'¡CHIMBA!',w:.045,score:350,acc:1,hp:2.6},{k:'aura',txt:'AURA',w:.09,score:200,acc:.8,hp:1.8},{k:'genial',txt:'Genial',w:.14,score:100,acc:.5,hp:.6}];
 const MISS={k:'mierdon',txt:'Mierdón 💩',hp:-5.5};
 const RANKS=[[97,'Nivel: Diosa'],[90,'Una chimba'],[80,'Bien ahí'],[65,'Normalito'],[0,'Qué oso']];
-return {SONGS,RIVALS,ENDING,JUDGE,MISS,RANKS};
+return {SONGS,RIVALS,SPECIAL,ENDING,JUDGE,MISS,RANKS};
 })();
 
 /* Generador de flechas. Determinista: la misma canción y dificultad dan siempre el mismo chart. */
