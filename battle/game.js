@@ -18,7 +18,7 @@ try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)SV=Object.assign(
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(SV))}catch(e){}};
 let CALS={};try{CALS=JSON.parse(localStorage.getItem(CKEY)||'{}')||{}}catch(e){}
 const saveCal=()=>{try{localStorage.setItem(CKEY,JSON.stringify(CALS))}catch(e){}};
-const songOf=k=>{const s=SONGS[k],c=CALS[k];return Object.assign({},s,c?{b0:c.b0,bpm:c.bpm||s.bpm}:{},c&&c.v?{v:c.v}:{})};
+const songOf=k=>{const s=SONGS[k],c0=CALS[k],c=c0&&(c0.r||0)>=(s.cal||0)?c0:null;return Object.assign({},s,c?{b0:c.b0,bpm:c.bpm||s.bpm}:{},c&&c.v?{v:c.v}:{})};
 const isCal=k=>!!(CALS[k]||SONGS[k].cal);
 const ALLR=RIVALS.concat([SPECIAL]);
 const rivalOfSong=k=>ALLR.find(r=>r.songs.includes(k)||(r.extra||[]).includes(k))||RIVALS[0];
@@ -414,7 +414,7 @@ function calList(){
   <button class="big ghost" id="back">Volver</button></div>`);
  U.querySelectorAll('.songs button').forEach(b=>b.onclick=()=>{sfx('tap');calSong(b.dataset.k)});
  $('#copy').onclick=async()=>{const t=$('#code');try{await navigator.clipboard.writeText(t.value);$('#copy').textContent='¡Copiado!'}catch(e){t.removeAttribute('readonly');t.select();document.execCommand&&document.execCommand('copy');$('#copy').textContent='Seleccionado: cópialo'}};
- $('#imp').onclick=()=>{const v=prompt('Pega el código RB1|…');if(!v)return;v.trim().split('|').slice(1).forEach(p=>{const m=p.match(/^(\w+)=([\d.]+)(?:@([\d.]+))?(?:#([\w-]{11}))?$/);if(m&&SONGS[m[1]])CALS[m[1]]=Object.assign({b0:+m[2],bpm:m[3]?+m[3]:SONGS[m[1]].bpm},m[4]?{v:m[4]}:{})});saveCal();calList()};
+ $('#imp').onclick=()=>{const v=prompt('Pega el código RB1|…');if(!v)return;v.trim().split('|').slice(1).forEach(p=>{const m=p.match(/^(\w+)=([\d.]+)(?:@([\d.]+))?(?:#([\w-]{11}))?$/);if(m&&SONGS[m[1]])CALS[m[1]]=Object.assign({b0:+m[2],bpm:m[3]?+m[3]:SONGS[m[1]].bpm,r:SONGS[m[1]].cal||0},m[4]?{v:m[4]}:{})});saveCal();calList()};
  $('#back').onclick=()=>{sfx('tap');title()};
 }
 function calSong(k){
@@ -455,7 +455,7 @@ function calUI(){
   if(n>=8){const ang=CAL.taps.map(x=>2*Math.PI*(((x-CAL.b0)/P)%1));const sx=ang.reduce((a,b)=>a+Math.sin(b),0),cx2=ang.reduce((a,b)=>a+Math.cos(b),0);let f=Math.atan2(sx,cx2)/(2*Math.PI);if(f>.5)f-=1;if(f<-.5)f+=1;CAL.b0+=f*P;CAL.taps=[];refresh()}};
  $('#again').onclick=()=>{sfx('tap');const t=Math.max(0,CAL.b0-8);if(clk.mock)mockPlay(t);else try{player.seekTo(t,true);player.playVideo()}catch(e){}CAL.lastK=null};
  $('#clk').onclick=()=>{CAL.clicks=!CAL.clicks;$('#clk').textContent=CAL.clicks?'Clic: encendido':'Clic: apagado'};
- const store=()=>{CALS[CAL.k]=Object.assign({b0:Math.round(CAL.b0*1000)/1000,bpm:CAL.bpm},CAL.v!==SONGS[CAL.k].v?{v:CAL.v}:{});saveCal()};
+ const store=()=>{CALS[CAL.k]=Object.assign({b0:Math.round(CAL.b0*1000)/1000,bpm:CAL.bpm,r:SONGS[CAL.k].cal||0},CAL.v!==SONGS[CAL.k].v?{v:CAL.v}:{});saveCal()};
  $('#vid').onclick=()=>{const t=prompt('Pega el link de YouTube del video para esta canción (busca uno que se pueda ver fuera de YouTube, por ejemplo una versión "lyric" o "audio").');if(!t)return;
   const m=t.trim().match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})/)||t.trim().match(/^([\w-]{11})$/);if(!m){alert('No reconocí ese link de YouTube.');return}
   CAL.v=m[1];store();const k=CAL.k;calSong(k);const n=$('#calmsg');if(n)n.innerHTML='Video cambiado ✓ Ahora ajusta el ritmo y guarda: este video empieza en otro segundo.'};

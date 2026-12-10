@@ -11,7 +11,7 @@ const SONGS={
  fantasticbaby:{t:'Fantastic Baby',a:'BIGBANG',v:'AAbokV76tkU',bpm:130,b0:58.082,cal:1},
  playingwithfire:{t:'Playing With Fire',a:'BLACKPINK',v:'9pdj4iJD08s',bpm:97,b0:45.121,cal:1},
  queencard:{t:'Queencard',a:'(G)I-DLE',v:'7HDeem-JaSY',bpm:130,b0:50.192,cal:1},
- ditto:{t:'Ditto',a:'NewJeans',v:'pSUydWEqKwE',bpm:134,b0:59.993,cal:1},
+ ditto:{t:'Ditto',a:'NewJeans',v:'pSUydWEqKwE',bpm:134,b0:81,cal:2},
  antifragile:{t:'ANTIFRAGILE',a:'LE SSERAFIM',v:'pyf8cbqyfPs',bpm:105,b0:40.143,cal:1},
  psycho:{t:'Psycho',a:'Red Velvet',v:'uR8Mrt1IpXg',bpm:140,b0:49.901,cal:1},
  supershy:{t:'Super Shy',a:'NewJeans',v:'ArmDp-zijuc',bpm:150,b0:40.023,cal:1},
