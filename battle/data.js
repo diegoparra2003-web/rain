@@ -25,17 +25,20 @@ const SONGS={
  jellyous:{t:'jellyous',a:'ILLIT',v:'GkG60kISnfc',bpm:162,b0:96,cal:2},
  itsme:{t:"It's Me",a:'ILLIT',v:'bMhDJ0S0OBA',bpm:147,b0:45},
  catchcatch:{t:'Catch Catch',a:'YENA',v:'ItSKahBISg0',bpm:138,b0:45},
+ whatislove:{t:'What is Love?',a:'TWICE',v:'i0p1bmr0EmE',bpm:113,b0:45},
+ nxde:{t:'Nxde',a:'(G)I-DLE',v:'fCO7f0SmrDc',bpm:136,b0:45},
+ zimzalabim:{t:'Zimzalabim',a:'Red Velvet',v:'YBnGBb1wg98',bpm:128,b0:45},
  /* nivel especial */
  gnarly:{t:'Gnarly',a:'KATSEYE',v:'R2-yomhYAj4',bpm:135,b0:40.154,cal:1}
 };
 const RIVALS=[
- {id:'kang',name:'Coach Kang',role:'Entrenador de baile',col:'#ff5a4e',songs:['hypeboy','danger','lovescenario'],extra:['navillera','itsme'],
+ {id:'kang',name:'Coach Kang',role:'Entrenador de baile',col:'#ff5a4e',songs:['hypeboy','danger','lovescenario'],extra:['navillera','itsme','zimzalabim'],
   lines:[
    [['kang','¿Tú eres la nueva trainee? A ver si aguantas mi entrenamiento.'],['rain','Aguanto eso y más, coach.']],
    [['kang','Nada mal… pero el ritmo se gana con sudor.'],['diego','¡Vamos, Rain, tú puedes! 💜']],
    [['kang','Última prueba. Si fallas, 20 vueltas a la cancha.'],['rain','Prepárese para ver un CHIMBA tras otro.']]],
   win:'Ok… tienes aura. Mucha aura.'},
- {id:'mimi',name:'Mimi Star',role:'Trainee rival',col:'#ff8fd0',songs:['megustastu','goodday','fantasticbaby'],extra:['fingertip','magnetic'],
+ {id:'mimi',name:'Mimi Star',role:'Trainee rival',col:'#ff8fd0',songs:['megustastu','goodday','fantasticbaby'],extra:['fingertip','magnetic','whatislove'],
   lines:[
    [['mimi','Hola, soy Mimi, la center de este programa. ¿Y tú quién eres?'],['rain','La que te va a quitar el puesto.']],
    [['mimi','¡Eso fue suerte de principiante!'],['diego','Eso no fue suerte, eso fue mi novia. 😎']],
@@ -47,7 +50,7 @@ const RIVALS=[
    [['max','Las cámaras te aman… no lo arruines.'],['diego','¡RAIN! ¡RAIN! ¡RAIN! 📣']],
    [['max','Final de temporada. Todo o nada.'],['rain','Entonces, todo.']]],
   win:'Corten… ¡eso fue perfecto! Firmemos contrato ya.'},
- {id:'nova',name:'NOVA',role:'Idol virtual',col:'#58e6ff',songs:['antifragile','psycho','supershy'],extra:['chillkill','jellyous'],
+ {id:'nova',name:'NOVA',role:'Idol virtual',col:'#58e6ff',songs:['antifragile','psycho','supershy'],extra:['chillkill','jellyous','nxde'],
   lines:[
    [['nova','SALUDOS. SOY NOVA, LA IDOL PERFECTA. PROBABILIDAD DE QUE GANES: 0,01 %.'],['rain','Me gustan esas probabilidades.']],
    [['nova','ERROR… ERROR… TU AURA SUPERA MIS CÁLCULOS.'],['diego','¡Ya casi, mi amor! 💜']],
