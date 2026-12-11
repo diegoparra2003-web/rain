@@ -21,6 +21,8 @@ const SONGS={
  mago:{t:'MAGO',a:'GFRIEND',v:'LmBYPXGqtss',bpm:120,b0:50.115,cal:1},
  bluelemonade:{t:'Blue Lemonade',a:'Red Velvet',v:'bH5rlpk70Ro',bpm:120,b0:40.131,cal:1},
  chillkill:{t:'Chill Kill',a:'Red Velvet',v:'xlyrt5eAtKI',bpm:98.65,b0:55.016,cal:1},
+ magnetic:{t:'Magnetic',a:'ILLIT',v:'Vk5-c_v4gMU',bpm:131,b0:45},
+ jellyous:{t:'jellyous',a:'ILLIT',v:'GkG60kISnfc',bpm:162,b0:40},
  /* nivel especial */
  gnarly:{t:'Gnarly',a:'KATSEYE',v:'R2-yomhYAj4',bpm:135,b0:40.154,cal:1}
 };
@@ -31,7 +33,7 @@ const RIVALS=[
    [['kang','Nada mal… pero el ritmo se gana con sudor.'],['diego','¡Vamos, Rain, tú puedes! 💜']],
    [['kang','Última prueba. Si fallas, 20 vueltas a la cancha.'],['rain','Prepárese para ver un CHIMBA tras otro.']]],
   win:'Ok… tienes aura. Mucha aura.'},
- {id:'mimi',name:'Mimi Star',role:'Trainee rival',col:'#ff8fd0',songs:['megustastu','goodday','fantasticbaby'],extra:['fingertip'],
+ {id:'mimi',name:'Mimi Star',role:'Trainee rival',col:'#ff8fd0',songs:['megustastu','goodday','fantasticbaby'],extra:['fingertip','magnetic'],
   lines:[
    [['mimi','Hola, soy Mimi, la center de este programa. ¿Y tú quién eres?'],['rain','La que te va a quitar el puesto.']],
    [['mimi','¡Eso fue suerte de principiante!'],['diego','Eso no fue suerte, eso fue mi novia. 😎']],
@@ -43,7 +45,7 @@ const RIVALS=[
    [['max','Las cámaras te aman… no lo arruines.'],['diego','¡RAIN! ¡RAIN! ¡RAIN! 📣']],
    [['max','Final de temporada. Todo o nada.'],['rain','Entonces, todo.']]],
   win:'Corten… ¡eso fue perfecto! Firmemos contrato ya.'},
- {id:'nova',name:'NOVA',role:'Idol virtual',col:'#58e6ff',songs:['antifragile','psycho','supershy'],extra:['chillkill'],
+ {id:'nova',name:'NOVA',role:'Idol virtual',col:'#58e6ff',songs:['antifragile','psycho','supershy'],extra:['chillkill','jellyous'],
   lines:[
    [['nova','SALUDOS. SOY NOVA, LA IDOL PERFECTA. PROBABILIDAD DE QUE GANES: 0,01 %.'],['rain','Me gustan esas probabilidades.']],
    [['nova','ERROR… ERROR… TU AURA SUPERA MIS CÁLCULOS.'],['diego','¡Ya casi, mi amor! 💜']],
