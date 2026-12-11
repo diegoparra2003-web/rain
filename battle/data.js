@@ -22,12 +22,14 @@ const SONGS={
  bluelemonade:{t:'Blue Lemonade',a:'Red Velvet',v:'bH5rlpk70Ro',bpm:120,b0:40.131,cal:1},
  chillkill:{t:'Chill Kill',a:'Red Velvet',v:'xlyrt5eAtKI',bpm:98.65,b0:55.016,cal:1},
  magnetic:{t:'Magnetic',a:'ILLIT',v:'Vk5-c_v4gMU',bpm:131,b0:45},
- jellyous:{t:'jellyous',a:'ILLIT',v:'GkG60kISnfc',bpm:162,b0:40},
+ jellyous:{t:'jellyous',a:'ILLIT',v:'GkG60kISnfc',bpm:162,b0:96,cal:2},
+ itsme:{t:"It's Me",a:'ILLIT',v:'bMhDJ0S0OBA',bpm:147,b0:45},
+ catchcatch:{t:'Catch Catch',a:'YENA',v:'ItSKahBISg0',bpm:138,b0:45},
  /* nivel especial */
  gnarly:{t:'Gnarly',a:'KATSEYE',v:'R2-yomhYAj4',bpm:135,b0:40.154,cal:1}
 };
 const RIVALS=[
- {id:'kang',name:'Coach Kang',role:'Entrenador de baile',col:'#ff5a4e',songs:['hypeboy','danger','lovescenario'],extra:['navillera'],
+ {id:'kang',name:'Coach Kang',role:'Entrenador de baile',col:'#ff5a4e',songs:['hypeboy','danger','lovescenario'],extra:['navillera','itsme'],
   lines:[
    [['kang','¿Tú eres la nueva trainee? A ver si aguantas mi entrenamiento.'],['rain','Aguanto eso y más, coach.']],
    [['kang','Nada mal… pero el ritmo se gana con sudor.'],['diego','¡Vamos, Rain, tú puedes! 💜']],
@@ -39,7 +41,7 @@ const RIVALS=[
    [['mimi','¡Eso fue suerte de principiante!'],['diego','Eso no fue suerte, eso fue mi novia. 😎']],
    [['mimi','Mi fancam tiene 2 millones de vistas…'],['rain','La mía va a tener más después de hoy.']]],
   win:'¿Me firmas un autógrafo? Pero no le digas a nadie…'},
- {id:'max',name:'PD Max',role:'Productor del show',col:'#ffb03a',songs:['playingwithfire','queencard','ditto'],extra:['mago','bluelemonade'],
+ {id:'max',name:'PD Max',role:'Productor del show',col:'#ffb03a',songs:['playingwithfire','queencard','ditto'],extra:['mago','bluelemonade','catchcatch'],
   lines:[
    [['max','Soy el PD de este show. Necesito drama, ¿me lo das?'],['rain','Le doy algo mejor: talento.']],
    [['max','Las cámaras te aman… no lo arruines.'],['diego','¡RAIN! ¡RAIN! ¡RAIN! 📣']],
